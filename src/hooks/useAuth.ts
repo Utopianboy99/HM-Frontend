@@ -13,6 +13,10 @@ export interface OnboardingStatus {
   role: UserRole;
   mongo_id: string;
   full_name: string;
+  phone?: string;
+  bio?: string;
+  skills?: string[];
+  location_city?: string;
 }
 
 interface AuthState {

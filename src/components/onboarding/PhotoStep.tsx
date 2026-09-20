@@ -3,7 +3,11 @@ import { useState } from 'react';
 import { apiRequest, ApiError } from '../../api/httpClient';
 import type { StepComponentProps } from '../../hooks/useOnboarding';
 
-export default function PhotoStep({ isSubmitting, error, onSubmit }: StepComponentProps) {
+type UploadPhotoResponse = {
+  photoUrl: string;
+};
+
+export default function PhotoStep({ isSubmitting, onSubmit }: StepComponentProps) {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -18,17 +22,18 @@ export default function PhotoStep({ isSubmitting, error, onSubmit }: StepCompone
     const formData = new FormData();
     formData.append('photo', file);
 
-    apiRequest('/enrich/upload-photo', {
+    apiRequest<UploadPhotoResponse>('/enrich/upload-photo', {
       method: 'POST',
       body: formData,
       authenticated: false,
     })
       .then((result) => {
         setPhotoUrl(result.photoUrl);
-        setIsUploading(false);
       })
       .catch((err) => {
         setUploadError(err instanceof ApiError ? err.message : 'Failed to upload photo.');
+      })
+      .finally(() => {
         setIsUploading(false);
       });
   };
@@ -66,9 +71,10 @@ export default function PhotoStep({ isSubmitting, error, onSubmit }: StepCompone
               onChange={handleFileChange}
               className="hidden"
               accept="image/*"
+              disabled={isUploading}
             />
             <div>
-              <p className="text-slate/60 text-sm mb-2">Click or drag a file</p>
+              <p className="text-slate/60 text-sm mb-2">{isUploading ? 'Uploading…' : 'Click or drag a file'}</p>
               <p className="text-slate/60 text-xs">JPEG, PNG, GIF, WebP (max 10MB)</p>
               <p className="font-medium">or</p>
               <p className="text-slate/60 text-xs">Paste a photo URL instead</p>
@@ -88,10 +94,10 @@ export default function PhotoStep({ isSubmitting, error, onSubmit }: StepCompone
       <button
         type="button"
         onClick={handleContinue}
-        disabled={isSubmitting}
+        disabled={isSubmitting || isUploading}
         className="w-full rounded-lg bg-amber text-ink font-display font-semibold py-3 mt-2 hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
       >
-        {isSubmitting ? 'Saving…' : photoUrl ? 'Continue' : 'Skip for now'}
+        {isSubmitting ? 'Saving…' : isUploading ? 'Uploading…' : photoUrl ? 'Continue' : 'Skip for now'}
       </button>
     </div>
   );

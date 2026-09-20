@@ -32,6 +32,20 @@ export interface DashboardApplication {
   applicant_id?: string;
 }
 
+type DashboardJobsResponse =
+  | DashboardJob[]
+  | {
+      data: DashboardJob[];
+      pagination?: unknown;
+    };
+
+type DashboardApplicationsResponse =
+  | DashboardApplication[]
+  | {
+      data: DashboardApplication[];
+      pagination?: unknown;
+    };
+
 export interface DashboardSummary {
   openJobs: number;
   activeApplications: number;
@@ -65,15 +79,17 @@ export function useDashboard() {
 
       try {
         const [jobsResponse, applicationsResponse] = await Promise.all([
-          apiRequest<DashboardJob[]>('/jobs'),
-          apiRequest<DashboardApplication[]>('/applications'),
+          apiRequest<DashboardJobsResponse>('/jobs'),
+          apiRequest<DashboardApplicationsResponse>('/applications'),
         ]);
 
         if (!cancelled) {
           // The backend returns paginated responses: { data: [...], pagination: {...} }
           // apiRequest only type-asserts, so we need to extract the actual array.
-          const jobsData = Array.isArray(jobsResponse) ? jobsResponse : (jobsResponse?.data ?? []);
-          const appsData = Array.isArray(applicationsResponse) ? applicationsResponse : (applicationsResponse?.data ?? []);
+          const jobsData = Array.isArray(jobsResponse) ? jobsResponse : jobsResponse.data;
+          const appsData = Array.isArray(applicationsResponse)
+            ? applicationsResponse
+            : applicationsResponse.data;
 
           if (!Array.isArray(jobsData)) {
             console.error('/jobs did not return an array after extraction:', jobsResponse);

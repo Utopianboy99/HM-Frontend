@@ -1,9 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMessages } from '../hooks/useMessages';
-import { useOnboarding } from '../hooks/useOnboarding';
+import { useAuth } from '../hooks/useAuth';
 
 export default function Messages() {
-  const { onboarding } = useOnboarding();
+  const { onboarding } = useAuth();
   const mongoId = onboarding?.mongo_id || null;
   const { conversationIds, selectedConversation, setSelectedConversation, thread, isLoading, error, sendMessage } = useMessages(mongoId);
   const [draft, setDraft] = useState('');

@@ -1,15 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { useOnboarding } from '../hooks/useOnboarding';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import { useCreateJob } from '../hooks/useCreateJob';
 
-interface PostJobPageProps {
-  onBackToDashboard: () => void;
-}
-
-export default function PostJobPage({ onBackToDashboard }: PostJobPageProps) {
+export default function PostJobPage() {
   // All hooks declared unconditionally, before any early return.
-  const { onboarding } = useOnboarding();
+  const { onboarding } = useAuth();
   const { isSubmitting, error, fieldErrors, successMessage, submit } = useCreateJob();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState<{
     title: string;
@@ -33,12 +31,6 @@ export default function PostJobPage({ onBackToDashboard }: PostJobPageProps) {
 
   const userRole = onboarding?.role;
 
-  useEffect(() => {
-    if (successMessage) {
-      onBackToDashboard();
-    }
-  }, [successMessage]);
-
   if (userRole !== 'client') {
     return null;
   }
@@ -46,7 +38,7 @@ export default function PostJobPage({ onBackToDashboard }: PostJobPageProps) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
-    const ok = await submit({
+    await submit({
       title: formData.title,
       description: formData.description,
       budget: formData.budget,
@@ -56,10 +48,6 @@ export default function PostJobPage({ onBackToDashboard }: PostJobPageProps) {
       location_city: formData.location_city || undefined,
       location_country: formData.location_country || undefined,
     });
-
-    if (ok) {
-      setSuccessMessage('Job posted successfully.');
-    }
   }
 
   return (
@@ -78,7 +66,7 @@ export default function PostJobPage({ onBackToDashboard }: PostJobPageProps) {
               </p>
               <button
                 type="button"
-                onClick={onBackToDashboard}
+                onClick={() => navigate(-1)}
                 className="w-full rounded-full bg-black border border-white/15 text-white font-display font-semibold py-3.5 hover:bg-lime-300 hover:text-black hover:border-lime-300 transition-all duration-200"
               >
                 Back to Dashboard
@@ -227,7 +215,7 @@ export default function PostJobPage({ onBackToDashboard }: PostJobPageProps) {
                 </button>
                 <button
                   type="button"
-                  onClick={onBackToDashboard}
+                  onClick={() => navigate(-1)}
                   className="flex-1 rounded-full border border-white/10 text-white/70 font-medium py-3.5 hover:text-white hover:border-white/30 transition-colors"
                 >
                   Cancel

@@ -1,6 +1,6 @@
 // App.tsx
 import { useState } from 'react';
-import { useNavigate, Routes, Route, NavLink, useLocation } from 'react-router-dom';
+import { Routes, Route, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from './hooks/useAuth';
 import { signOutUser } from './firebase/firebaseAuth';
 import SignupPage from './pages/SignupPage';
@@ -20,7 +20,6 @@ import SettingsPage from './pages/SettingsPage';
 import VerificationPage from './pages/VerificationPage';
 
 export default function App() {
-  const navigate = useNavigate();
   const location = useLocation();
   const { firebaseUser, onboarding, isLoading, refreshOnboarding } = useAuth();
   const [view, setView] = useState<'signup' | 'login' | 'forgot-password' | 'reset-password'>('signup');
@@ -41,14 +40,14 @@ export default function App() {
   }
 
   // Email verification check - redirect unverified users
-  // if (firebaseUser && !firebaseUser.emailVerified) {
-  //   return (
-  //     <VerificationPage
-  //       onBack={() => signOutUser()}
-  //       onVerified={() => window.location.reload()} // simplest correct option — see note below
-  //     />
-  //   );
-  // }
+  if (firebaseUser && !firebaseUser.emailVerified) {
+    return (
+      <VerificationPage
+        onBack={() => signOutUser()}
+        onVerified={() => window.location.reload()} // simplest correct option — see note below
+      />
+    );
+  }
 
   // Not signed in at all — show signup/login/password-reset.
   if (!firebaseUser) {

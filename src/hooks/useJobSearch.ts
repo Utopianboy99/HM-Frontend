@@ -15,6 +15,13 @@ export interface JobRecord {
   created_at?: string;
 }
 
+type JobsResponse =
+  | JobRecord[]
+  | {
+      data: JobRecord[];
+      pagination?: unknown;
+    };
+
 export function useJobSearch() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [query, setQuery] = useState('');
@@ -36,12 +43,12 @@ export function useJobSearch() {
       setError(null);
 
       try {
-        const data = await apiRequest<JobRecord[]>('/jobs');
+        const data = await apiRequest<JobsResponse>('/jobs');
         if (!cancelled) {
           // The backend returns paginated responses: { data: [...], pagination: {...} }
           // apiRequest only type-asserts, it doesn't runtime-validate or transform.
           // Extract the actual array from either format.
-          const jobsData = Array.isArray(data) ? data : (data?.data ?? []);
+          const jobsData = Array.isArray(data) ? data : data.data;
           
           if (!Array.isArray(jobsData)) {
             console.error('/jobs did not return an array after extraction:', data);

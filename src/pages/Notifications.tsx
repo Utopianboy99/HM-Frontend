@@ -1,5 +1,5 @@
 import { useNotifications, VALID_TYPES } from '../hooks/useNotifications';
-import { useOnboarding } from '../hooks/useOnboarding';
+import { useAuth } from '../hooks/useAuth';
 
 const typeMeta: Record<string, { label: string; icon: string }> = {
   new_application: { label: 'New application', icon: '✦' },
@@ -13,7 +13,7 @@ const typeMeta: Record<string, { label: string; icon: string }> = {
 };
 
 export default function Notifications() {
-  const { onboarding } = useOnboarding();
+  const { onboarding } = useAuth();
   const mongoId = onboarding?.mongo_id || null;
   const { notifications, unreadCount, isLoading, error, markAsRead } = useNotifications(mongoId);
   const validTypes = new Set<string>(VALID_TYPES);

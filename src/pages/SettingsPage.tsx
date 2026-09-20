@@ -1,21 +1,20 @@
 // pages/SettingsPage.tsx
 import { useState, type FormEvent } from 'react';
-import { useOnboarding } from '../hooks/useOnboarding';
+import { useNavigate } from 'react-router-dom';
 import { apiRequest, ApiError } from '../api/httpClient';
 import { useAuth } from '../hooks/useAuth';
 
-interface SettingsPageProps {
-  onBackToDashboard: () => void;
-}
-
-export default function SettingsPage({ onBackToDashboard }: SettingsPageProps) {
+export default function SettingsPage() {
+  const navigate = useNavigate();
   const { firebaseUser, onboarding } = useAuth();
-  const [email, setEmail] = useState(firebaseUser?.email || '');
+  const email = firebaseUser?.email || '';
   const [fullName, setFullName] = useState(onboarding?.full_name || '');
   const [phone, setPhone] = useState(onboarding?.phone || '');
   const [bio, setBio] = useState(onboarding?.bio || '');
-  const [skills, setSkills] = useState(onboarding?.skills || []);
-
+  const [skills, setSkills] = useState<string[]>(onboarding?.skills ?? []);
+  const [locationCity, setLocationCity] = useState(
+    onboarding?.location_city || ''
+  );
   const [changePasswordMode, setChangePasswordMode] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -41,7 +40,7 @@ export default function SettingsPage({ onBackToDashboard }: SettingsPageProps) {
         body: JSON.stringify({ full_name: fullName, phone: phone || undefined, role: onboarding?.role }),
       });
       setSuccessMessage('Profile updated successfully.');
-      setTimeout(() => onBackToDashboard(), 2000);
+      setTimeout(() => navigate('/'), 2000);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -84,7 +83,7 @@ export default function SettingsPage({ onBackToDashboard }: SettingsPageProps) {
       // For now, this is a placeholder that signs in with the new password.
       setSuccessMessage('Password changed successfully. Please sign in again.');
       setTimeout(() => {
-        onBackToDashboard();
+        navigate('/');
         // Sign out so user can sign in with new password
         // This is simplified - a real app would handle token refresh
       }, 2000);
@@ -197,7 +196,7 @@ export default function SettingsPage({ onBackToDashboard }: SettingsPageProps) {
                   </label>
                   <textarea
                     id="bio"
-                    rows="3"
+                    rows={3}
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     className="w-full bg-transparent border-0 border-b border-white/20 px-0 py-2 text-white placeholder:text-white/30 focus:outline-none focus:border-lime-300 transition-colors"
@@ -226,15 +225,8 @@ export default function SettingsPage({ onBackToDashboard }: SettingsPageProps) {
                   <input
                     id="location"
                     type="text"
-                    value={onboarding?.location_city || ''}
-                    onChange={(e) => {
-                      const city = e.target.value;
-                      // Simple split for city/country - in production use a proper geocoder
-                      setBio(prev => {
-                        const existing = prev || '';
-                        return existing + (existing ? ' ' : '') + city;
-                      });
-                    }}
+                    value={locationCity}
+                    onChange={(e) => setLocationCity(e.target.value)}
                     className="w-full bg-transparent border-0 border-b border-white/20 px-0 py-2 text-white placeholder:text-white/30 focus:outline-none focus:border-lime-300 transition-colors"
                     placeholder="City, Country"
                   />
