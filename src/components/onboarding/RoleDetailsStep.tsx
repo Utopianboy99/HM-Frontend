@@ -17,8 +17,13 @@ export default function RoleDetailsStep({ role, isSubmitting, error, onSubmit }:
   const [companyName, setCompanyName] = useState('');
   const [companySize, setCompanySize] = useState<typeof COMPANY_SIZES[number]>('small');
   const [industry, setIndustry] = useState('');
+  const [bio, setBio] = useState('');
 
   function handleContinue() {
+    const payload: Record<string, unknown> = {};
+    if (bio.trim()) {
+      payload.bio = bio.trim();
+    }
     if (role === 'freelancer') {
       const skills = skillsInput
         .split(',')
@@ -34,14 +39,14 @@ export default function RoleDetailsStep({ role, isSubmitting, error, onSubmit }:
         return;
       }
       setValidationError(null);
-      onSubmit({ skills, hourly_rate: parseFloat(hourlyRate), experience_level: experienceLevel });
+      onSubmit({ ...payload, skills, hourly_rate: parseFloat(hourlyRate), experience_level: experienceLevel });
     } else {
       if (!companyName.trim()) {
         setValidationError('Company name is required.');
         return;
       }
       setValidationError(null);
-      onSubmit({ company_name: companyName, company_size: companySize, industry: industry || undefined });
+      onSubmit({ ...payload, company_name: companyName, company_size: companySize, industry: industry || undefined });
     }
   }
 
@@ -56,6 +61,17 @@ export default function RoleDetailsStep({ role, isSubmitting, error, onSubmit }:
             ? 'This helps us match you with the right opportunities.'
             : 'This helps freelancers understand who they\'d be working with.'}
         </p>
+      </div>
+
+      <div>
+        <label className="block text-sm text-bone mb-1">Short bio</label>
+        <textarea
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          rows={3}
+          className="w-full rounded-lg bg-ink border border-white/10 px-4 py-2.5 text-bone placeholder:text-slate/60 focus:outline-none focus:ring-2 focus:ring-amber"
+          placeholder="Tell people a bit about yourself or your business..."
+        />
       </div>
 
       {role === 'freelancer' ? (
