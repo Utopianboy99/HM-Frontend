@@ -52,13 +52,13 @@ export default function App() {
   // Not signed in at all — show signup/login/password-reset.
   if (!firebaseUser) {
     if (view === 'signup') {
-      return <SignupPage onSuccess={() => {}} onSwitchToLogin={() => setView('login')} />;
+      return <SignupPage onSuccess={refreshOnboarding} onSwitchToLogin={() => setView('login')} />;
     } else if (view === 'forgot-password') {
       return <ForgotPasswordPage onBackToLogin={() => setView('login')} />;
     } else {
       return (
         <LoginPage
-          onSuccess={() => {}}
+          onSuccess={refreshOnboarding}
           onSwitchToSignup={() => setView('signup')}
           onForgotPassword={() => setView('forgot-password')}
         />

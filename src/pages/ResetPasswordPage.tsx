@@ -1,5 +1,5 @@
 // pages/ResetPasswordPage.tsx
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { resetPassword } from '../api/authClient';
 import MatchTicker from '../components/MatchTicker';
@@ -15,16 +15,14 @@ export default function ResetPasswordPage({ onSuccess }: ResetPasswordPageProps)
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    if (!oobCode) {
+      return 'Invalid or missing password reset link. Please request a new one.';
+    }
+    return null;
+  });
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ newPassword?: string; confirmPassword?: string }>({});
-
-  // Validate the reset token early
-  useEffect(() => {
-    if (!oobCode) {
-      setError('Invalid or missing password reset link. Please request a new one.');
-    }
-  }, [oobCode]);
 
   function validatePasswords(): boolean {
     const errors: typeof fieldErrors = {};

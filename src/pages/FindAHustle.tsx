@@ -37,8 +37,6 @@ export default function FindAHustle() {
     setMinBudget,
     maxBudget,
     setMaxBudget,
-    postedWithinDays,
-    setPostedWithinDays,
     resetFilters,
   } = useJobSearch();
 
@@ -125,11 +123,6 @@ export default function FindAHustle() {
                     <input value={minBudget ?? ''} onChange={(e) => setMinBudget(e.target.value ? Number(e.target.value) : null)} placeholder="Min" className="rounded-full bg-black/30 px-3 py-2 text-sm" />
                     <input value={maxBudget ?? ''} onChange={(e) => setMaxBudget(e.target.value ? Number(e.target.value) : null)} placeholder="Max" className="rounded-full bg-black/30 px-3 py-2 text-sm" />
                   </div>
-
-                  <label className="block">
-                    <div className="mb-1 text-xs text-white/45">Posted within (days)</div>
-                    <input value={postedWithinDays ?? ''} onChange={(e) => setPostedWithinDays(e.target.value ? Number(e.target.value) : null)} placeholder="30" className="w-full rounded-full bg-black/30 px-3 py-2 text-sm" />
-                  </label>
 
                   <div className="mt-2 flex gap-2">
                     <button onClick={() => resetFilters()} className="w-full rounded-full border border-white/10 px-3 py-2 text-sm">Clear</button>

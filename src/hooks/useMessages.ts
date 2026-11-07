@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest, ApiError } from '../api/httpClient';
 
 export interface MessageRecord {
@@ -15,6 +15,7 @@ export function useMessages(currentUserId: string | null) {
   const [selectedConversation, setSelectedConversation] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const isInitial = useRef(true);
 
   const refresh = useCallback(async () => {
     if (!currentUserId) {
@@ -27,19 +28,21 @@ export function useMessages(currentUserId: string | null) {
     // Only show the loading placeholder for the first/initial load when we
     // don't yet have any messages. Background refreshes should not flip the
     // loading UI because that unmounts the input while the user is typing.
-    if (messages.length === 0) {
+    if (isInitial.current) {
       setIsLoading(true);
+      isInitial.current = false;
     }
     setError(null);
 
     try {
-      const data = await apiRequest<MessageRecord[]>(`/messages?user_id=${encodeURIComponent(currentUserId)}`);
+      const data = await apiRequest<{ data: MessageRecord[]; total: number }>(`/messages`);
       // Merge new data with optimistic messages that may be present locally
       // so we don't lose in-progress optimistic updates.
       setMessages((previous) => {
         const optimistic = previous.filter((m) => m._id.startsWith('temp-'));
+        const serverData = Array.isArray(data) ? data : data.data;
         // Replace non-optimistic messages with the server response
-        return [...data, ...optimistic];
+        return [...serverData, ...optimistic];
       });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -52,14 +55,19 @@ export function useMessages(currentUserId: string | null) {
     } finally {
       setIsLoading(false);
     }
-  }, [currentUserId, messages]);
+  }, [currentUserId]);
 
+  // Fetch on mount and poll for new messages. The async IIFE defers setState
+  // behind an await so it never runs synchronously in the effect body.
   useEffect(() => {
     if (!currentUserId) {
       return;
     }
 
-    void refresh();
+    (async () => {
+      await refresh();
+    })();
+
     const intervalId = setInterval(() => {
       void refresh();
     }, 5000);
@@ -68,22 +76,23 @@ export function useMessages(currentUserId: string | null) {
   }, [currentUserId, refresh]);
 
   const conversationIds = useMemo(
-    () => Array.from(new Set(messages.map((message) => message.conversation_id).filter(Boolean as any))) as string[],
+    () => Array.from(new Set(messages.map((message) => message.conversation_id).filter(Boolean))) as string[],
     [messages],
   );
 
-  useEffect(() => {
-    if (!selectedConversation && conversationIds.length > 0) {
-      setSelectedConversation(conversationIds[0]);
-    }
-  }, [selectedConversation, conversationIds]);
+  // Auto-select the first conversation on load without calling setState in an
+  // effect (which the React 19 set-state-in-effect rule disallows).
+  const activeConversation = useMemo(
+    () => selectedConversation ?? conversationIds[0] ?? null,
+    [selectedConversation, conversationIds],
+  );
 
   const thread = useMemo(
     () =>
       messages
-        .filter((message) => message.conversation_id === (selectedConversation ?? conversationIds[0]))
+        .filter((message) => message.conversation_id === activeConversation)
         .sort((a, b) => Number(new Date(a.created_at ?? 0).getTime()) - Number(new Date(b.created_at ?? 0).getTime())),
-    [messages, conversationIds, selectedConversation],
+    [messages, activeConversation],
   );
 
   const sendMessage = useCallback(

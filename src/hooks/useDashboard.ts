@@ -80,7 +80,7 @@ export function useDashboard() {
       try {
         const [jobsResponse, applicationsResponse] = await Promise.all([
           apiRequest<DashboardJobsResponse>('/jobs'),
-          apiRequest<DashboardApplicationsResponse>('/applications'),
+          apiRequest<DashboardApplicationsResponse>('/applications/mine'),
         ]);
 
         if (!cancelled) {

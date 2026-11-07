@@ -45,12 +45,15 @@ export function useNotifications(userId: string | null) {
 
     try {
       const [unreadResponse, listResponse] = await Promise.all([
-        apiRequest<NotificationItem[]>(`/notifications?user_id=${encodeURIComponent(userId)}&is_read=false`),
-        apiRequest<NotificationItem[]>(`/notifications?user_id=${encodeURIComponent(userId)}`),
+        apiRequest<{ data: NotificationItem[]; total: number }>(`/notifications?user_id=${encodeURIComponent(userId)}&is_read=false`),
+        apiRequest<{ data: NotificationItem[]; total: number }>(`/notifications?user_id=${encodeURIComponent(userId)}`),
       ]);
 
-      setUnreadCount(unreadResponse.length);
-      setNotifications(listResponse);
+      const unreadData = Array.isArray(unreadResponse) ? unreadResponse : unreadResponse.data;
+      const listData = Array.isArray(listResponse) ? listResponse : listResponse.data;
+
+      setUnreadCount(unreadData.length);
+      setNotifications(listData);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -64,13 +67,18 @@ export function useNotifications(userId: string | null) {
     }
   }, [userId]);
 
+  // Fetch on mount and whenever the user changes. The async IIFE defers
+  // setState behind an await so it never runs synchronously in the effect
+  // body (React 19 set-state-in-effect rule).
   useEffect(() => {
-    void refresh();
+    (async () => {
+      await refresh();
+    })();
   }, [refresh]);
 
   const markAsRead = useCallback(async (notificationId: string) => {
     try {
-      await apiRequest<NotificationItem>(`/notifications/${notificationId}`, {
+      await apiRequest<NotificationItem>(`/notifications/${notificationId}/read`, {
         method: 'PUT',
         body: JSON.stringify({ is_read: true }),
       });

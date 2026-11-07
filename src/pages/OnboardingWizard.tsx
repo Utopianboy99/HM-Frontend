@@ -1,5 +1,5 @@
 // components/OnboardingWizard.tsx
-import { useOnboarding, ONBOARDING_STEPS, type OnboardingStepName } from '../hooks/useOnboarding';
+import { useOnboarding, ONBOARDING_STEPS, type OnboardingStepName, type StepComponentProps } from '../hooks/useOnboarding';
 import type { UserRole } from '../hooks/useAuth';
 import GoalStep from '../components/onboarding/GoalStep';
 import RoleDetailsStep from '../components/onboarding/RoleDetailsStep';
@@ -13,7 +13,7 @@ interface OnboardingWizardProps {
   onStepComplete: () => Promise<void>; // calls useAuth's refreshOnboarding
 }
 
-const STEP_COMPONENTS: Record<OnboardingStepName, React.ComponentType<any>> = {
+const STEP_COMPONENTS: Record<OnboardingStepName, React.ComponentType<StepComponentProps>> = {
   goal: GoalStep,
   role_details: RoleDetailsStep,
   location: LocationStep,

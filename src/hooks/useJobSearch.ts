@@ -31,7 +31,6 @@ export function useJobSearch() {
   const [locationCity, setLocationCity] = useState<string | null>(null);
   const [minBudget, setMinBudget] = useState<number | null>(null);
   const [maxBudget, setMaxBudget] = useState<number | null>(null);
-  const [postedWithinDays, setPostedWithinDays] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,12 +127,6 @@ export function useJobSearch() {
         return false;
       }
 
-      if (postedWithinDays !== null && job.created_at) {
-        const postedDate = new Date(job.created_at);
-        const daysAgo = (Date.now() - postedDate.getTime()) / (1000 * 60 * 60 * 24);
-        if (daysAgo > postedWithinDays) return false;
-      }
-
       if (!normalizedQuery) {
         return true;
       }
@@ -151,7 +144,7 @@ export function useJobSearch() {
 
       return haystack.includes(normalizedQuery);
     });
-  }, [jobs, query, remoteOnly, category, paymentType, locationCity, minBudget, maxBudget, postedWithinDays]);
+  }, [jobs, query, remoteOnly, category, paymentType, locationCity, minBudget, maxBudget]);
 
   function resetFilters() {
     setQuery('');
@@ -161,7 +154,6 @@ export function useJobSearch() {
     setLocationCity(null);
     setMinBudget(null);
     setMaxBudget(null);
-    setPostedWithinDays(null);
   }
 
   return {
@@ -181,8 +173,6 @@ export function useJobSearch() {
     setMinBudget,
     maxBudget,
     setMaxBudget,
-    postedWithinDays,
-    setPostedWithinDays,
     isLoading,
     error,
     categories,

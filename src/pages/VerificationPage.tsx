@@ -36,9 +36,10 @@ export default function VerificationPage({ onBack, onVerified }: VerificationPag
     try {
       await sendEmailVerification(auth.currentUser);
       setSent(true);
-    } catch (err: any) {
+    } catch (err) {
       // Firebase rate-limits this — surface that specifically rather than a generic error.
-      if (err?.code === 'auth/too-many-requests') {
+      const code = (err as { code?: string })?.code;
+      if (code === 'auth/too-many-requests') {
         setError('Too many requests — wait a few minutes before resending.');
       } else {
         setError('Failed to resend. Try again shortly.');

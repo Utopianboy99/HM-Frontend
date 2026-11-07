@@ -8,10 +8,16 @@ export default function Messages() {
   const { conversationIds, selectedConversation, setSelectedConversation, thread, isLoading, error, sendMessage } = useMessages(mongoId);
   const [draft, setDraft] = useState('');
 
-  const recipients = useMemo(
-    () => Array.from(new Set(thread.map((message) => message.recipient_id).concat(thread.map((message) => message.sender_id)))),
-    [thread],
-  );
+  // The other participant(s) in the current thread: anyone who is not the
+  // current user. Derived from the thread so we never hardcode a user.
+  const otherParticipants = useMemo(() => {
+    const ids = new Set<string>();
+    for (const message of thread) {
+      if (message.sender_id !== mongoId) ids.add(message.sender_id);
+      if (message.recipient_id !== mongoId) ids.add(message.recipient_id);
+    }
+    return Array.from(ids);
+  }, [thread, mongoId]);
 
   const handleSend = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -19,7 +25,10 @@ export default function Messages() {
       return;
     }
 
-    const recipient = recipients.find((value) => value !== 'demo-user') ?? 'demo-user';
+    const recipient = otherParticipants[0] || null;
+    if (!recipient) {
+      return;
+    }
     await sendMessage({
       conversation_id: selectedConversation,
       recipient_id: recipient,
@@ -79,7 +88,7 @@ export default function Messages() {
                     <p className="text-sm text-white/55">No messages in this thread yet.</p>
                   ) : (
                     thread.map((message) => {
-                      const isMine = message.sender_id === 'demo-user';
+                      const isMine = message.sender_id === mongoId;
 
                       return (
                         <div key={message._id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>

@@ -12,6 +12,7 @@ interface Job {
   location_city: string | null;
   is_remote: boolean;
   userId: string;
+  status?: string;
 }
 
 interface EnrichState {
@@ -61,7 +62,7 @@ export default function Dashboard({ displayName, role, mongoId }: DashboardProps
   }, []);
 
   const firstName = displayName?.split(' ')[0] || 'there';
-  const openJobs = (jobs || []).filter((j) => (j as any).status !== 'cancelled');
+  const openJobs = (jobs || []).filter((j) => j.status !== 'cancelled');
   const myListings = role === 'client' ? openJobs.filter((j) => j.userId === mongoId) : [];
   const browsableJobs = role === 'freelancer' ? openJobs.slice(0, 5) : [];
 
