@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { sendPasswordResetEmail } from '../api/authClient';
 import MatchTicker from '../components/MatchTicker';
+import authVisual from '../assets/auth-visual.jpg';
 
 interface ForgotPasswordPageProps {
   onBackToLogin: () => void;
@@ -37,7 +38,10 @@ export default function ForgotPasswordPage({ onBackToLogin }: ForgotPasswordPage
       </div>
 
       {/* Left visual panel — desktop/large screens only */}
-      <div className="hidden lg:block lg:w-1/2 xl:w-[45%] relative bg-cover bg-center bg-[url('/auth-visual.jpg')]">
+      <div
+        className="hidden lg:block lg:w-1/2 xl:w-[45%] relative bg-cover bg-center"
+        style={{ backgroundImage: `url(${authVisual})` }}
+      >
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/30" />
         <div className="absolute bottom-10 left-10 right-10">
           <p className="font-mono text-[11px] tracking-[0.25em] text-lime-300 uppercase mb-2">

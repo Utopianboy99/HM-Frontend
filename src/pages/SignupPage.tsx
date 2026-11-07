@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { useSignup } from '../hooks/useSignup';
 import MatchTicker from '../components/MatchTicker';
+import downloadImage from '../assets/download.jpeg';
 import type { UserRole } from '../api/authClient';
 
 interface SignupPageProps {
@@ -32,7 +33,7 @@ export default function SignupPage({ onSuccess, onSwitchToLogin }: SignupPagePro
       {/* Left visual panel — desktop/large screens only */}
       <div
         className="hidden lg:block lg:w-1/2 xl:w-[45%] relative bg-cover bg-center"
-        style={{ backgroundImage: "url('/assets/download.jpeg')" }}
+        style={{ backgroundImage: `url(${downloadImage})` }}
       >
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/30" />
         <div className="absolute bottom-10 left-10 right-10">
