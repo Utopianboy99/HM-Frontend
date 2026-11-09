@@ -14,6 +14,7 @@ import FindAHustle from './pages/FindAHustle';
 import ApplyForJob from './pages/ApplyForJob';
 import Notifications from './pages/Notifications';
 import Payment from './pages/Payment';
+import PaymentCallback from './pages/PaymentCallback';
 import Messages from './pages/Messages';
 import PostJobPage from './pages/PostJobPage';
 import SettingsPage from './pages/SettingsPage';
@@ -144,6 +145,7 @@ export default function App() {
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/payment" element={<Payment />} />
+            <Route path="/payment/callback" element={<PaymentCallback />} />
             <Route path="/wallet" element={<Wallet />} />
             <Route path="/reviews" element={<Reviews />} />
             {onboarding.role === 'client' && <Route path="/post-job" element={<PostJobPage />} />}
