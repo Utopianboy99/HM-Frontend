@@ -19,6 +19,7 @@ import PostJobPage from './pages/PostJobPage';
 import SettingsPage from './pages/SettingsPage';
 import VerificationPage from './pages/VerificationPage';
 import Wallet from './pages/Wallet';
+import Reviews from './pages/Reviews';
 
 export default function App() {
   const location = useLocation();
@@ -127,6 +128,9 @@ export default function App() {
                 Settings
               </NavLink>
             )}
+            <NavLink to="/reviews" className={({ isActive }) => `rounded-full px-3 py-2 text-sm font-medium ${isActive ? 'bg-lime-300 text-black' : 'text-white/80'}`}>
+              Reviews
+            </NavLink>
             <button onClick={async () => { try { await signOutUser(); } catch (err) { console.error('Sign out failed', err); } }} className="rounded-full px-3 py-2 text-sm font-medium text-white/60">Sign out</button>
           </div>
         </div>
@@ -141,6 +145,7 @@ export default function App() {
             <Route path="/messages" element={<Messages />} />
             <Route path="/payment" element={<Payment />} />
             <Route path="/wallet" element={<Wallet />} />
+            <Route path="/reviews" element={<Reviews />} />
             {onboarding.role === 'client' && <Route path="/post-job" element={<PostJobPage />} />}
             {onboarding.role && <Route path="/settings" element={<SettingsPage />} />}
             <Route path="*" element={<HomeDashboard />} />
