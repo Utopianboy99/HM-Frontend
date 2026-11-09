@@ -18,6 +18,7 @@ export default function PostJobPage() {
     category: string;
     location_city: string;
     location_country: string;
+    photos: string[];
   }>({
     title: '',
     description: '',
@@ -27,7 +28,10 @@ export default function PostJobPage() {
     category: '',
     location_city: '',
     location_country: '',
+    photos: [],
   });
+
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
 
   const userRole = onboarding?.role;
 
@@ -38,6 +42,10 @@ export default function PostJobPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
+    // Convert selected photo files to object URLs so they can be submitted
+    // as strings (the backend stores photos as a string array).
+    const photoUrls = photoFiles.map((f) => URL.createObjectURL(f));
+
     await submit({
       title: formData.title,
       description: formData.description,
@@ -47,6 +55,7 @@ export default function PostJobPage() {
       category: formData.category || undefined,
       location_city: formData.location_city || undefined,
       location_country: formData.location_country || undefined,
+      photos: photoUrls,
     });
   }
 
@@ -197,6 +206,29 @@ export default function PostJobPage() {
                   placeholder="e.g. Development, Design, Writing, Marketing"
                   className="w-full bg-transparent border-0 border-b border-white/20 px-0 py-2 text-white placeholder:text-white/30 focus:outline-none focus:border-lime-300 transition-colors"
                 />
+              </div>
+
+              <div>
+                <label htmlFor="photos" className="block text-sm text-white/70 mb-1">
+                  Photos (optional)
+                </label>
+                <input
+                  id="photos"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    setPhotoFiles(files);
+                    setFormData({ ...formData, photos: files.map((f) => URL.createObjectURL(f)) });
+                  }}
+                  className="block w-full text-sm text-white file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-lime-300 file:text-black hover:file:bg-lime-400"
+                />
+                {photoFiles.length > 0 && (
+                  <p className="text-xs text-white/50 mt-1">
+                    {photoFiles.length} photo{photoFiles.length !== 1 ? 's' : ''} selected
+                  </p>
+                )}
               </div>
 
               {error && (
