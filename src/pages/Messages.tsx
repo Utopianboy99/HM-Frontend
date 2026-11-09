@@ -1,12 +1,17 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMessages } from '../hooks/useMessages';
 import { useAuth } from '../hooks/useAuth';
+import { apiRequest, ApiError } from '../api/httpClient';
 
 export default function Messages() {
   const { onboarding } = useAuth();
   const mongoId = onboarding?.mongo_id || null;
   const { conversationIds, selectedConversation, setSelectedConversation, thread, isLoading, error, sendMessage } = useMessages(mongoId);
   const [draft, setDraft] = useState('');
+  const [blocking, setBlocking] = useState<string | null>(null);
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [blockError, setBlockError] = useState<string | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   // The other participant(s) in the current thread: anyone who is not the
   // current user. Derived from the thread so we never hardcode a user.
@@ -36,6 +41,32 @@ export default function Messages() {
     });
     setDraft('');
   };
+
+  async function handleBlockParticipant(participantId: string) {
+    if (!window.confirm('Block this user? They will not be able to message you or interact with your escrow.')) return;
+    setBlocking(participantId);
+    setBlockError(null);
+    try {
+      await apiRequest('/blocks', { method: 'POST', body: JSON.stringify({ blocked_user_id: participantId }) });
+    } catch (err) {
+      setBlockError(err instanceof ApiError ? err.message : 'Block failed.');
+    } finally {
+      setBlocking(null);
+    }
+  }
+
+  async function handleReportParticipant(participantId: string) {
+    if (!window.confirm('Report this user? An admin will review the report.')) return;
+    setReporting(participantId);
+    setReportError(null);
+    try {
+      await apiRequest('/reports', { method: 'POST', body: JSON.stringify({ reported_user_id: participantId, reason: 'other' }) });
+    } catch (err) {
+      setReportError(err instanceof ApiError ? err.message : 'Report failed.');
+    } finally {
+      setReporting(null);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-black px-4 py-10 text-white">
@@ -80,7 +111,38 @@ export default function Messages() {
             ) : (
               <>
                 <div className="border-b border-white/10 p-4">
-                  <h2 className="text-lg font-semibold text-white">Conversation #{selectedConversation.slice(-4)}</h2>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-semibold text-white">Conversation #{selectedConversation.slice(-4)}</h2>
+                      <p className="text-xs text-white/50">{thread.length} message{thread.length !== 1 ? 's' : ''}</p>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      {otherParticipants.map((pid) => (
+                        <button
+                          key={pid}
+                          type="button"
+                          onClick={() => handleBlockParticipant(pid)}
+                          disabled={blocking === pid}
+                          className="text-xs text-red-300 hover:text-red-400 underline disabled:opacity-50"
+                        >
+                          {blocking === pid ? 'Blocking…' : 'Block user'}
+                        </button>
+                      ))}
+                      {otherParticipants.map((pid) => (
+                        <button
+                          key={pid}
+                          type="button"
+                          onClick={() => handleReportParticipant(pid)}
+                          disabled={reporting === pid}
+                          className="text-xs text-red-300 hover:text-red-400 underline disabled:opacity-50"
+                        >
+                          {reporting === pid ? 'Reporting…' : 'Report user'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {blockError && <p className="mt-1 text-xs text-red-300">{blockError}</p>}
+                  {reportError && <p className="mt-1 text-xs text-red-300">{reportError}</p>}
                 </div>
 
                 <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">

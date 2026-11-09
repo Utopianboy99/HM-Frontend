@@ -15,6 +15,7 @@ export interface JobRecord {
   coordinates?: { type: string; coordinates: [number, number] } | null;
   lat?: number | null;
   lng?: number | null;
+  userId?: string;
   created_at?: string;
 }
 

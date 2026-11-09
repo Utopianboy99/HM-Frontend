@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useJobSearch } from '../hooks/useJobSearch';
+import { useAuth } from '../hooks/useAuth';
+import { apiRequest, ApiError } from '../api/httpClient';
 
 function formatCurrency(amount?: number): string {
   if (!amount && amount !== 0) {
@@ -16,6 +18,8 @@ function formatCurrency(amount?: number): string {
 
 export default function FindAHustle() {
   const navigate = useNavigate();
+  const { onboarding } = useAuth();
+  const mongoId = onboarding?.mongo_id || null;
   const {
     jobs,
     query,
@@ -50,6 +54,10 @@ export default function FindAHustle() {
 
   const [selectedJobId, setSelectedJobId] = useState<string | null>(jobs[0]?._id ?? null);
   const selected = useMemo(() => jobs.find((j) => j._id === selectedJobId) ?? jobs[0] ?? null, [jobs, selectedJobId]);
+  const [blockingJob, setBlockingJob] = useState<string | null>(null);
+  const [reportingJob, setReportingJob] = useState<string | null>(null);
+  const [blockError, setBlockError] = useState<string | null>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   const locationLabel = useMemo(() => {
     if (useGeolocation && userCoords) {
@@ -60,6 +68,34 @@ export default function FindAHustle() {
     }
     return 'All locations';
   }, [useGeolocation, userCoords, radiusKm, locationCity]);
+
+  async function handleBlockJob() {
+    if (!selected || !selected.userId) return;
+    if (!window.confirm('Block this user? They will not be able to message you or apply to your jobs.')) return;
+    setBlockingJob(selected._id);
+    setBlockError(null);
+    try {
+      await apiRequest('/blocks', { method: 'POST', body: JSON.stringify({ blocked_user_id: selected.userId }) });
+    } catch (err) {
+      setBlockError(err instanceof ApiError ? err.message : 'Block failed.');
+    } finally {
+      setBlockingJob(null);
+    }
+  }
+
+  async function handleReportJob() {
+    if (!selected) return;
+    if (!window.confirm('Report this job? An admin will review the report.')) return;
+    setReportingJob(selected._id);
+    setReportError(null);
+    try {
+      await apiRequest('/reports', { method: 'POST', body: JSON.stringify({ reported_job_id: selected._id, reason: 'other' }) });
+    } catch (err) {
+      setReportError(err instanceof ApiError ? err.message : 'Report failed.');
+    } finally {
+      setReportingJob(null);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-black px-4 py-10 text-white">
@@ -247,7 +283,29 @@ export default function FindAHustle() {
                       <h3 className="mt-2 text-2xl font-semibold text-white">{selected.title}</h3>
                       <p className="mt-2 text-sm text-white/60">{selected.category ?? 'General'}</p>
                     </div>
-                    <button onClick={() => navigate(`/apply?jobId=${encodeURIComponent(selected._id)}`)} className="rounded-full bg-lime-300 px-4 py-2 text-black font-medium">Apply</button>
+                    <div className="flex flex-col gap-2">
+                      <button onClick={() => navigate(`/apply?jobId=${encodeURIComponent(selected._id)}`)} className="rounded-full bg-lime-300 px-4 py-2 text-black font-medium">Apply</button>
+                      {selected.userId && selected.userId !== mongoId && (
+                        <>
+                          <button
+                            onClick={handleBlockJob}
+                            disabled={blockingJob === selected._id}
+                            className="text-xs text-red-300 hover:text-red-400 underline disabled:opacity-50"
+                          >
+                            {blockingJob === selected._id ? 'Blocking…' : 'Block employer'}
+                          </button>
+                          <button
+                            onClick={handleReportJob}
+                            disabled={reportingJob === selected._id}
+                            className="text-xs text-red-300 hover:text-red-400 underline disabled:opacity-50"
+                          >
+                            {reportingJob === selected._id ? 'Reporting…' : 'Report job'}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    {blockError && <p className="mt-1 text-xs text-red-300">{blockError}</p>}
+                    {reportError && <p className="mt-1 text-xs text-red-300">{reportError}</p>}
                   </div>
 
                   <div className="mt-4 text-sm text-white/70">

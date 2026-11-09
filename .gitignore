@@ -28,5 +28,7 @@ dist-ssr
 *.sln
 *.sw?
 
-# Firebase service account credentials
-huematch-8d0ac-firebase-adminsdk-fbsvc-49418c103c.json
+# Firebase / GCP service account credentials (never commit real keys)
+*-adminsdk-*.json
+*service-account*.json
+*service_account*.json

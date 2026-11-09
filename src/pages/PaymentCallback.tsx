@@ -15,7 +15,10 @@ export default function PaymentCallback() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [result, setResult] = useState<VerifyResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    const reference = searchParams.get('reference') || searchParams.get('trxref');
+    return reference ? null : 'No payment reference provided.';
+  });
   const [loading, setLoading] = useState(true);
 
   // Paystack redirects back to the callback URL with the reference in the
@@ -25,13 +28,13 @@ export default function PaymentCallback() {
   // transaction to 'completed', so transaction_status reflects reality.
   useEffect(() => {
     let cancelled = false;
-    const reference = searchParams.get('reference') || searchParams.get('trxref');
-    if (!reference) {
-      setError('No payment reference provided.');
-      setLoading(false);
-      return;
-    }
     (async () => {
+      const reference = searchParams.get('reference') || searchParams.get('trxref');
+      if (!reference) {
+        setError('No payment reference provided.');
+        setLoading(false);
+        return;
+      }
       try {
         const verified = await apiRequest<VerifyResult>(
           `/transactions/${encodeURIComponent(reference)}/verify`
@@ -55,7 +58,6 @@ export default function PaymentCallback() {
 
   const isSuccess = status === 'completed' || paystackStatus === 'success';
   const isFailure = status === 'failed' || paystackStatus === 'failed';
-  const isPending = status === 'pending' || paystackStatus === 'pending';
 
   return (
     <div className="min-h-screen bg-black px-4 py-10 text-white">

@@ -23,21 +23,6 @@ export default function SettingsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Block user
-  const [blockUserId, setBlockUserId] = useState('');
-  const [blockSubmitting, setBlockSubmitting] = useState(false);
-  const [blockError, setBlockError] = useState<string | null>(null);
-  const [blockSuccess, setBlockSuccess] = useState<string | null>(null);
-
-  // Report
-  const [reportType, setReportType] = useState<'user' | 'job'>('user');
-  const [reportTargetId, setReportTargetId] = useState('');
-  const [reportReason, setReportReason] = useState<'spam' | 'scam' | 'harassment' | 'inappropriate' | 'unsafe' | 'other'>('other');
-  const [reportDescription, setReportDescription] = useState('');
-  const [reportSubmitting, setReportSubmitting] = useState(false);
-  const [reportError, setReportError] = useState<string | null>(null);
-  const [reportSuccess, setReportSuccess] = useState<string | null>(null);
-
   // Update profile
   async function handleUpdateProfile(e: FormEvent) {
     e.preventDefault();
@@ -106,62 +91,6 @@ export default function SettingsPage() {
       }
     } finally {
       setIsSubmitting(false);
-    }
-  }
-
-  async function handleBlockSubmit(e: FormEvent) {
-    e.preventDefault();
-    setBlockError(null);
-    setBlockSuccess(null);
-    if (!blockUserId.trim()) {
-      setBlockError('User ID is required.');
-      return;
-    }
-    setBlockSubmitting(true);
-    try {
-      await apiRequest('/blocks', {
-        method: 'POST',
-        body: JSON.stringify({ blocked_user_id: blockUserId }),
-      });
-      setBlockSuccess('User blocked successfully.');
-      setBlockUserId('');
-    } catch (err) {
-      setBlockError(err instanceof ApiError ? err.message : 'Block failed.');
-    } finally {
-      setBlockSubmitting(false);
-    }
-  }
-
-  async function handleReportSubmit(e: FormEvent) {
-    e.preventDefault();
-    setReportError(null);
-    setReportSuccess(null);
-    if (!reportTargetId.trim()) {
-      setReportError('Target ID is required.');
-      return;
-    }
-    setReportSubmitting(true);
-    try {
-      const body: Record<string, unknown> = {
-        reason: reportReason,
-        description: reportDescription || undefined,
-      };
-      if (reportType === 'user') {
-        body.reported_user_id = reportTargetId;
-      } else {
-        body.reported_job_id = reportTargetId;
-      }
-      await apiRequest('/reports', {
-        method: 'POST',
-        body: JSON.stringify(body),
-      });
-      setReportSuccess('Report submitted successfully.');
-      setReportTargetId('');
-      setReportDescription('');
-    } catch (err) {
-      setReportError(err instanceof ApiError ? err.message : 'Report failed.');
-    } finally {
-      setReportSubmitting(false);
     }
   }
 
@@ -329,122 +258,17 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {/* Safety section */}
+          {/* Safety note: blocking/reporting is contextual — open a job detail or
+               message thread to block or report that user or job. Own profile
+               cannot block/report itself. */}
           <div className="mt-8">
             <div className="px-4 py-8 rounded-[2rem] border border-white/10 bg-white/[0.04] backdrop-blur-2xl">
               <h2 className="font-medium text-white mb-6">Safety</h2>
-
-              <div className="space-y-6">
-                {/* Block user */}
-                <div>
-                  <h3 className="text-sm font-semibold text-white mb-3">Block a user</h3>
-                  <p className="text-xs text-white/50 mb-4">
-                    Blocked users cannot message you, apply to your jobs, or interact with your escrow transactions.
-                  </p>
-                  <form onSubmit={handleBlockSubmit} noValidate className="space-y-3">
-                    <div>
-                      <label className="block text-sm text-white/70 mb-1">User ID to block</label>
-                      <input
-                        id="blockUserId"
-                        type="text"
-                        value={blockUserId}
-                        onChange={(e) => setBlockUserId(e.target.value)}
-                        className="w-full bg-transparent border-0 border-b border-white/20 px-0 py-2 text-white placeholder:text-white/30 focus:outline-none focus:border-lime-300 transition-colors"
-                        placeholder="Paste user ID"
-                      />
-                    </div>
-                    {blockError && (
-                      <p className="text-red-400 text-xs bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{blockError}</p>
-                    )}
-                    {blockSuccess && <p className="text-xs text-lime-300 bg-lime-300/10 border border-lime-300/20 rounded-lg px-3 py-2">{blockSuccess}</p>}
-                    <div className="flex gap-3">
-                      <button
-                        type="submit"
-                        disabled={blockSubmitting}
-                        className="flex-1 rounded-full bg-black border border-white/15 text-white font-display font-semibold py-3.5 hover:bg-lime-300 hover:text-black disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
-                      >
-                        {blockSubmitting ? 'Blocking…' : 'Block user'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setBlockUserId('')}
-                        className="flex-1 rounded-full border border-white/10 text-white/70 font-medium py-3.5 hover:text-white hover:border-white/30 transition-colors"
-                      >
-                        Clear
-                      </button>
-                    </div>
-                  </form>
-                </div>
-
-                {/* Report user/job */}
-                <div>
-                  <h3 className="text-sm font-semibold text-white mb-3">Report a user or job</h3>
-                  <p className="text-xs text-white/50 mb-4">
-                    Reports are reviewed by admins.
-                  </p>
-                  <form onSubmit={handleReportSubmit} noValidate className="space-y-3">
-                    <div>
-                      <label className="block text-sm text-white/70 mb-1">Report type</label>
-                      <select
-                        value={reportType}
-                        onChange={(e) => setReportType(e.target.value as 'user' | 'job')}
-                        className="w-full rounded-full border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-lime-300/60"
-                      >
-                        <option value="user">Report a user</option>
-                        <option value="job">Report a job</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm text-white/70 mb-1">Target ID</label>
-                      <input
-                        id="reportTargetId"
-                        type="text"
-                        value={reportTargetId}
-                        onChange={(e) => setReportTargetId(e.target.value)}
-                        className="w-full bg-transparent border-0 border-b border-white/20 px-0 py-2 text-white placeholder:text-white/30 focus:outline-none focus:border-lime-300 transition-colors"
-                        placeholder="User ID or Job ID"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm text-white/70 mb-1">Reason</label>
-                      <select
-                        value={reportReason}
-                        onChange={(e) => setReportReason(e.target.value as typeof reportReason)}
-                        className="w-full rounded-full border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-lime-300/60"
-                      >
-                        <option value="spam">Spam</option>
-                        <option value="scam">Scam / fraud</option>
-                        <option value="harassment">Harassment</option>
-                        <option value="inappropriate">Inappropriate content</option>
-                        <option value="unsafe">Unsafe behavior</option>
-                        <option value="other">Other</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm text-white/70 mb-1">Description (optional)</label>
-                      <textarea
-                        id="reportDescription"
-                        rows={2}
-                        value={reportDescription}
-                        onChange={(e) => setReportDescription(e.target.value)}
-                        className="w-full bg-transparent border-0 border-b border-white/20 px-0 py-2 text-white placeholder:text-white/30 focus:outline-none focus:border-lime-300 transition-colors"
-                        placeholder="Additional details..."
-                      />
-                    </div>
-                    {reportError && (
-                      <p className="text-red-400 text-xs bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">{reportError}</p>
-                    )}
-                    {reportSuccess && <p className="text-xs text-lime-300 bg-lime-300/10 border border-lime-300/20 rounded-lg px-3 py-2">{reportSuccess}</p>}
-                    <button
-                      type="submit"
-                      disabled={reportSubmitting}
-                      className="w-full rounded-full bg-black border border-white/15 text-white font-display font-semibold py-3.5 hover:bg-lime-300 hover:text-black disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
-                    >
-                      {reportSubmitting ? 'Submitting…' : 'Submit report'}
-                    </button>
-                  </form>
-                </div>
-              </div>
+              <p className="text-sm text-white/50">
+                Block users and report jobs/users from within a conversation
+                (Messages) or a job detail page. Your own profile cannot be
+                blocked or reported.
+              </p>
             </div>
           </div>
         </div>
