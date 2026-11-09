@@ -2,28 +2,27 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { apiRequest, ApiError } from '../api/httpClient';
 
+// Amount is computed server-side from the job budget (Q1 — never trusted from
+// the client). The client only sends job_id + payment_method.
 export const paymentSchema = z.object({
-  amount: z.coerce
-    .number()
-    .refine((value) => Number.isFinite(value) && value > 0, {
-      message: 'Amount must be greater than zero.',
-    }),
+  job_id: z.string().min(1, 'Select a job to pay for.'),
   payment_method: z.string().min(1, 'Select a payment method.'),
-  job_id: z.string().optional(),
-  payer_id: z.string().optional(),
-  payee_id: z.string().optional(),
 });
 
 export type PaymentFormValues = z.infer<typeof paymentSchema>;
 
 export interface PaymentRecord {
   _id: string;
+  amount_cents: number;
   amount: number;
+  currency: string;
   payment_method: string;
   status: 'pending' | 'completed' | 'failed' | 'refunded' | string;
   job_id?: string;
   payer_id?: string;
   payee_id?: string;
+  paystack_reference?: string;
+  escrow_status?: string;
 }
 
 export function usePayment() {
@@ -50,11 +49,12 @@ export function usePayment() {
     setIsSubmitting(true);
 
     try {
+      // No amount is sent — the backend computes it from the job budget.
       const transaction = await apiRequest<PaymentRecord>('/transactions', {
         method: 'POST',
         body: JSON.stringify({
-          ...parsed.data,
-          status: 'pending',
+          job_id: parsed.data.job_id,
+          payment_method: parsed.data.payment_method,
         }),
       });
       setLastTransaction(transaction);
