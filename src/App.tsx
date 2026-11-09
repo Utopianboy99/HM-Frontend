@@ -18,6 +18,7 @@ import Messages from './pages/Messages';
 import PostJobPage from './pages/PostJobPage';
 import SettingsPage from './pages/SettingsPage';
 import VerificationPage from './pages/VerificationPage';
+import Wallet from './pages/Wallet';
 
 export default function App() {
   const location = useLocation();
@@ -113,6 +114,9 @@ export default function App() {
             <NavLink to="/payment" className={({ isActive }) => `rounded-full px-3 py-2 text-sm font-medium ${isActive ? 'bg-lime-300 text-black' : 'text-white/80'}`}>
               Payment
             </NavLink>
+            <NavLink to="/wallet" className={({ isActive }) => `rounded-full px-3 py-2 text-sm font-medium ${isActive ? 'bg-lime-300 text-black' : 'text-white/80'}`}>
+              Wallet
+            </NavLink>
             {onboarding.role === 'client' && (
               <NavLink to="/post-job" className={({ isActive }) => `rounded-full px-3 py-2 text-sm font-medium ${isActive ? 'bg-lime-300 text-black' : 'text-white/80'}`}>
                 Post Job
@@ -136,6 +140,7 @@ export default function App() {
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/payment" element={<Payment />} />
+            <Route path="/wallet" element={<Wallet />} />
             {onboarding.role === 'client' && <Route path="/post-job" element={<PostJobPage />} />}
             {onboarding.role && <Route path="/settings" element={<SettingsPage />} />}
             <Route path="*" element={<HomeDashboard />} />
