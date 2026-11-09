@@ -1,10 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { apiRequest, ApiError } from '../api/httpClient';
 
 interface WalletBalance {
   balance_cents: number;
   currency: string;
+}
+
+interface TransactionRecord {
+  _id: string;
+  description: string | null;
+  amount_cents: number;
+  currency: string;
+  created_at: string | null;
+  initiated_at: string | null;
 }
 
 interface PayoutRequest {
@@ -25,9 +33,8 @@ function formatCurrency(amount: number, currency = 'ZAR'): string {
 }
 
 export default function Wallet() {
-  const navigate = useNavigate();
   const [balance, setBalance] = useState<WalletBalance | null>(null);
-  const [transactions, setTransactions] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
   const [payouts, setPayouts] = useState<PayoutRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,9 +55,9 @@ export default function Wallet() {
       try {
         const [balRes, txRes, payoutRes] = await Promise.all([
           apiRequest<WalletBalance>('/wallet/balance'),
-          apiRequest<{ data: any[] }>('/transactions'),
+          apiRequest<{ data: TransactionRecord[] }>('/transactions'),
           apiRequest<{ data: PayoutRequest[] }>('/payouts/me'),
-        ];
+        ]);
         if (!cancelled) {
           setBalance(balRes);
           setTransactions(txRes.data);
@@ -138,7 +145,7 @@ export default function Wallet() {
               <p className="text-[11px] uppercase tracking-[0.28em] text-lime-300">Available balance</p>
               <h1 className="mt-2 text-4xl font-bold text-white">
                 {balance ? formatCurrency(balance.balance_cents, balance.currency) : '—'}
-              </p>
+              </h1>
               <p className="mt-1 text-xs text-white/50">
                 Balance derived from append-only ledger (no mutable balance field).
               </p>

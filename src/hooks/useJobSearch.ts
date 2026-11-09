@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { apiRequest, ApiError } from '../api/httpClient';
+import { apiRequest } from '../api/httpClient';
 
 export interface JobRecord {
   _id: string;
@@ -75,13 +75,9 @@ export function useJobSearch() {
             setJobs(jobsData);
           }
         }
-      } catch (err) {
+      } catch {
         if (!cancelled) {
-          if (err instanceof ApiError) {
-            setError(err.message);
-          } else {
-            setError('Unable to load jobs right now.');
-          }
+          setError('Unable to load jobs right now.');
           setJobs([]);
         }
       } finally {
@@ -112,7 +108,7 @@ export function useJobSearch() {
         setUseGeolocation(true);
         setIsLocating(false);
       },
-      (err) => {
+      () => {
         setGeoError('Location access denied. Enter your city manually below.');
         setUseGeolocation(false);
         setIsLocating(false);

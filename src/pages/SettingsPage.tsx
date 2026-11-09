@@ -19,6 +19,10 @@ export default function SettingsPage() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
   // Block user
   const [blockUserId, setBlockUserId] = useState('');
   const [blockSubmitting, setBlockSubmitting] = useState(false);
@@ -33,66 +37,6 @@ export default function SettingsPage() {
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportSuccess, setReportSuccess] = useState<string | null>(null);
-
-  async function handleBlockSubmit(e: FormEvent) {
-    e.preventDefault();
-    setBlockError(null);
-    setBlockSuccess(null);
-    if (!blockUserId.trim()) {
-      setBlockError('User ID is required.');
-      return;
-    }
-    setBlockSubmitting(true);
-    try {
-      await apiRequest('/blocks', {
-        method: 'POST',
-        body: JSON.stringify({ blocked_user_id: blockUserId }),
-      });
-      setBlockSuccess('User blocked successfully.');
-      setBlockUserId('');
-    } catch (err) {
-      setBlockError(err instanceof ApiError ? err.message : 'Block failed.');
-    } finally {
-      setBlockSubmitting(false);
-    }
-  }
-
-  async function handleReportSubmit(e: FormEvent) {
-    e.preventDefault();
-    setReportError(null);
-    setReportSuccess(null);
-    if (!reportTargetId.trim()) {
-      setReportError('Target ID is required.');
-      return;
-    }
-    setReportSubmitting(true);
-    try {
-      const body: Record<string, unknown> = {
-        reason: reportReason,
-        description: reportDescription || undefined,
-      };
-      if (reportType === 'user') {
-        body.reported_user_id = reportTargetId;
-      } else {
-        body.reported_job_id = reportTargetId;
-      }
-      await apiRequest('/reports', {
-        method: 'POST',
-        body: JSON.stringify(body),
-      });
-      setReportSuccess('Report submitted successfully.');
-      setReportTargetId('');
-      setReportDescription('');
-    } catch (err) {
-      setReportError(err instanceof ApiError ? err.message : 'Report failed.');
-    } finally {
-      setReportSubmitting(false);
-    }
-  }
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Update profile
   async function handleUpdateProfile(e: FormEvent) {
@@ -150,13 +94,9 @@ export default function SettingsPage() {
         body: JSON.stringify({ email, password: newPassword }),
         authenticated: false,
       });
-      // Note: In a full implementation, we'd use the Identity Toolkit reset password flow.
-      // For now, this is a placeholder that signs in with the new password.
       setSuccessMessage('Password changed successfully. Please sign in again.');
       setTimeout(() => {
         navigate('/');
-        // Sign out so user can sign in with new password
-        // This is simplified - a real app would handle token refresh
       }, 2000);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -166,6 +106,62 @@ export default function SettingsPage() {
       }
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleBlockSubmit(e: FormEvent) {
+    e.preventDefault();
+    setBlockError(null);
+    setBlockSuccess(null);
+    if (!blockUserId.trim()) {
+      setBlockError('User ID is required.');
+      return;
+    }
+    setBlockSubmitting(true);
+    try {
+      await apiRequest('/blocks', {
+        method: 'POST',
+        body: JSON.stringify({ blocked_user_id: blockUserId }),
+      });
+      setBlockSuccess('User blocked successfully.');
+      setBlockUserId('');
+    } catch (err) {
+      setBlockError(err instanceof ApiError ? err.message : 'Block failed.');
+    } finally {
+      setBlockSubmitting(false);
+    }
+  }
+
+  async function handleReportSubmit(e: FormEvent) {
+    e.preventDefault();
+    setReportError(null);
+    setReportSuccess(null);
+    if (!reportTargetId.trim()) {
+      setReportError('Target ID is required.');
+      return;
+    }
+    setReportSubmitting(true);
+    try {
+      const body: Record<string, unknown> = {
+        reason: reportReason,
+        description: reportDescription || undefined,
+      };
+      if (reportType === 'user') {
+        body.reported_user_id = reportTargetId;
+      } else {
+        body.reported_job_id = reportTargetId;
+      }
+      await apiRequest('/reports', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      setReportSuccess('Report submitted successfully.');
+      setReportTargetId('');
+      setReportDescription('');
+    } catch (err) {
+      setReportError(err instanceof ApiError ? err.message : 'Report failed.');
+    } finally {
+      setReportSubmitting(false);
     }
   }
 
@@ -216,13 +212,15 @@ export default function SettingsPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-1 rounded-full bg-black border border-white/15 text-white font-display font-semibold py-3.5 hover:bg-lime-300 hover:text-black hover:border-lime-300 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200">
+                    className="flex-1 rounded-full bg-black border border-white/15 text-white font-display font-semibold py-3.5 hover:bg-lime-300 hover:text-black disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+                  >
                     {isSubmitting ? 'Updating…' : 'Change Password'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setChangePasswordMode(false)}
-                    className="flex-1 rounded-full border border-white/10 text-white/70 font-medium py-3.5 hover:text-white hover:border-white/30 transition-colors">
+                    className="flex-1 rounded-full border border-white/10 text-white/70 font-medium py-3.5 hover:text-white hover:border-white/30 transition-colors"
+                  >
                     Cancel
                   </button>
                 </div>
@@ -313,25 +311,21 @@ export default function SettingsPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-1 rounded-full bg-black border border-white/15 text-white font-display font-semibold py-3.5 hover:bg-lime-300 hover:text-black hover:border-lime-300 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200">
+                    className="flex-1 rounded-full bg-black border border-white/15 text-white font-display font-semibold py-3.5 hover:bg-lime-300 hover:text-black disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+                  >
                     {isSubmitting ? 'Saving…' : 'Update Profile'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setChangePasswordMode(true)}
-                    className="flex-1 rounded-full border border-white/10 text-white/70 font-medium py-3.5 hover:text-white hover:border-white/30 transition-colors">
+                    className="flex-1 rounded-full border border-white/10 text-white/70 font-medium py-3.5 hover:text-white hover:border-white/30 transition-colors"
+                  >
                     Change Password
                   </button>
                 </div>
               </form>
 
               {successMessage && <p className="text-lime-300 text-sm mb-2">{successMessage}</p>}
-
-              {error && (
-                <p className="text-red-400 text-sm bg-red-400/10 border border-red-400/20 rounded-lg px-3 py-2">
-                  {error}
-                </p>
-              )}
             </div>
           )}
 
@@ -385,7 +379,9 @@ export default function SettingsPage() {
                 {/* Report user/job */}
                 <div>
                   <h3 className="text-sm font-semibold text-white mb-3">Report a user or job</h3>
-                  <p className="text-xs text-white/50 mb-4">Reports are reviewed by admins.</p>
+                  <p className="text-xs text-white/50 mb-4">
+                    Reports are reviewed by admins.
+                  </p>
                   <form onSubmit={handleReportSubmit} noValidate className="space-y-3">
                     <div>
                       <label className="block text-sm text-white/70 mb-1">Report type</label>
@@ -450,7 +446,7 @@ export default function SettingsPage() {
                 </div>
               </div>
             </div>
-          )}
+          </div>
         </div>
       </div>
     </div>

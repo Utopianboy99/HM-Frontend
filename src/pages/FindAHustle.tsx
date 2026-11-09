@@ -39,7 +39,6 @@ export default function FindAHustle() {
     setMaxBudget,
     // Geolocation
     useGeolocation,
-    setUseGeolocation,
     radiusKm,
     setRadiusKm,
     geoError,

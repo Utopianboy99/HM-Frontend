@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { usePayment } from '../hooks/usePayment';
 import { apiRequest, ApiError } from '../api/httpClient';
 
@@ -29,20 +29,20 @@ interface Job {
 
 export default function Payment() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { isSubmitting, error, fieldErrors, lastTransaction, submit } = usePayment();
   const [job, setJob] = useState<Job | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
   const [initializing, setInitializing] = useState(false);
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
 
+  const jobId = searchParams.get('jobId');
+  if (!jobId) {
+    setJobError('No job specified for payment.');
+  }
+
   // Load the job being paid for so the client never has to send an amount.
   useEffect(() => {
-    const jobId = searchParams.get('jobId');
-    if (!jobId) {
-      setJobError('No job specified for payment.');
-      return;
-    }
+    if (!jobId) return;
     (async () => {
       try {
         const j = await apiRequest<Job>(`/jobs/${jobId}`);
@@ -51,7 +51,7 @@ export default function Payment() {
         setJobError(err instanceof ApiError ? err.message : 'Failed to load job.');
       }
     })();
-  }, [searchParams]);
+  }, [jobId]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

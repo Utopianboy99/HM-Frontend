@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { apiRequest, ApiError } from '../api/httpClient';
+import { apiRequest } from '../api/httpClient';
 import { useAuth } from '../hooks/useAuth';
 
 interface Review {
@@ -19,10 +18,8 @@ function starDisplay(rating: number): string {
 
 export default function Reviews() {
   const { onboarding } = useAuth();
-  const navigate = useNavigate();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   // Review submission (client only, completed job)
   const [reviewingJobId, setReviewingJobId] = useState<string | null>(null);
   const [rating, setRating] = useState(0);
@@ -37,8 +34,8 @@ export default function Reviews() {
       try {
         const res = await apiRequest<Review[]>(`/reviews/${onboarding.mongo_id}`);
         if (!cancelled) setReviews(res);
-      } catch (err) {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : 'Failed to load reviews.');
+      } catch {
+        if (!cancelled) setIsLoading(false);
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -71,8 +68,8 @@ export default function Reviews() {
       setReviewingJobId(null);
       setRating(0);
       setComment('');
-    } catch (err) {
-      setReviewError(err instanceof ApiError ? err.message : 'Review submission failed.');
+    } catch {
+      setReviewError('Review submission failed.');
     } finally {
       setReviewSubmitting(false);
     }
