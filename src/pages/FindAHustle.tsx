@@ -37,11 +37,30 @@ export default function FindAHustle() {
     setMinBudget,
     maxBudget,
     setMaxBudget,
+    // Geolocation
+    useGeolocation,
+    setUseGeolocation,
+    radiusKm,
+    setRadiusKm,
+    geoError,
+    isLocating,
+    userCoords,
+    requestLocation,
     resetFilters,
   } = useJobSearch();
 
   const [selectedJobId, setSelectedJobId] = useState<string | null>(jobs[0]?._id ?? null);
   const selected = useMemo(() => jobs.find((j) => j._id === selectedJobId) ?? jobs[0] ?? null, [jobs, selectedJobId]);
+
+  const locationLabel = useMemo(() => {
+    if (useGeolocation && userCoords) {
+      return `Near you (${radiusKm} km)`;
+    }
+    if (locationCity) {
+      return locationCity;
+    }
+    return 'All locations';
+  }, [useGeolocation, userCoords, radiusKm, locationCity]);
 
   return (
     <div className="min-h-screen bg-black px-4 py-10 text-white">
@@ -52,13 +71,28 @@ export default function FindAHustle() {
         </header>
 
         <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-2xl">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by title, category, skill or location"
-              className="w-full rounded-full border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-lime-300/60"
-            />
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={requestLocation}
+                disabled={isLocating}
+                className="flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-2 text-sm text-white transition-colors"
+              >
+                {isLocating ? (
+                  <span className="flex items-center gap-1">Locating…</span>
+                ) : useGeolocation ? (
+                  <span>📍 Using location</span>
+                ) : (
+                  <span>Use my location</span>
+                )}
+              </button>
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search by title, category, skill or location"
+                className="w-full rounded-full border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/35 outline-none transition focus:border-lime-300/60"
+              />
+            </div>
             <label className="flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-2 text-sm text-white/80">
               <input
                 type="checkbox"
@@ -69,6 +103,43 @@ export default function FindAHustle() {
               Remote only
             </label>
           </div>
+
+          {useGeolocation && (
+            <div className="mt-3 flex items-center gap-3">
+              <label className="flex items-center gap-2 text-sm text-white/80">
+                Radius
+                <select
+                  value={radiusKm}
+                  onChange={(e) => setRadiusKm(Number(e.target.value))}
+                  className="rounded-full bg-black/30 px-3 py-1.5 text-sm border border-white/10"
+                >
+                  <option value="10">10 km</option>
+                  <option value="25">25 km</option>
+                  <option value="50">50 km</option>
+                  <option value="100">100 km</option>
+                </select>
+              </label>
+              <span className="text-xs text-white/50">{locationLabel}</span>
+            </div>
+          )}
+
+          {!useGeolocation && locationCity && (
+            <div className="mt-3 flex items-center gap-3">
+              <span className="text-xs text-white/50">{locationLabel}</span>
+              <button
+                onClick={() => setLocationCity(null)}
+                className="text-xs underline text-white/50 hover:text-white"
+              >
+                Clear location
+              </button>
+            </div>
+          )}
+
+          {geoError && (
+            <div className="mt-3 rounded-lg border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-amber-200">
+              {geoError}
+            </div>
+          )}
         </div>
 
         {error ? (
@@ -77,11 +148,13 @@ export default function FindAHustle() {
 
         {isLoading ? (
           <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 text-sm text-white/60 backdrop-blur-2xl">
-            Loading open jobs…
+            Loading jobs…
           </div>
         ) : jobs.length === 0 ? (
           <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 text-sm text-white/60 backdrop-blur-2xl">
-            No open jobs match your search right now.
+            {useGeolocation
+              ? `No open jobs within ${radiusKm} km of your location right now.`
+              : 'No open jobs match your search right now.'}
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-[360px_1fr]">
@@ -109,15 +182,17 @@ export default function FindAHustle() {
                     </select>
                   </label>
 
-                  <label className="block">
-                    <div className="mb-1 text-xs text-white/45">Location</div>
-                    <select value={locationCity ?? ''} onChange={(e) => setLocationCity(e.target.value || null)} className="w-full rounded-full bg-black/30 px-3 py-2 text-sm">
-                      <option value="">Any</option>
-                      {locations.map((l) => (
-                        <option key={l} value={l}>{l}</option>
-                      ))}
-                    </select>
-                  </label>
+                  {!useGeolocation && (
+                    <label className="block">
+                      <div className="mb-1 text-xs text-white/45">Location</div>
+                      <select value={locationCity ?? ''} onChange={(e) => setLocationCity(e.target.value || null)} className="w-full rounded-full bg-black/30 px-3 py-2 text-sm">
+                        <option value="">Any</option>
+                        {locations.map((l) => (
+                          <option key={l} value={l}>{l}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
 
                   <div className="grid grid-cols-2 gap-2">
                     <input value={minBudget ?? ''} onChange={(e) => setMinBudget(e.target.value ? Number(e.target.value) : null)} placeholder="Min" className="rounded-full bg-black/30 px-3 py-2 text-sm" />
@@ -156,7 +231,11 @@ export default function FindAHustle() {
                       <span className="text-white/45 capitalize">{job.payment_type ?? 'fixed'}</span>
                     </div>
 
-                    <div className="mt-3 text-xs text-white/45">{job.location_city ?? 'Remote-friendly'}</div>
+                    <div className="mt-3 text-xs text-white/45">
+                      {useGeolocation
+                        ? 'Near you (approx. area)'
+                        : job.location_city ?? 'Remote-friendly'}
+                    </div>
                   </article>
                 ))}
               </div>
@@ -178,7 +257,7 @@ export default function FindAHustle() {
                     <div className="mt-4 grid grid-cols-2 gap-3 text-xs text-white/50">
                       <div>
                         <p className="font-medium text-white">Location</p>
-                        <p>{selected.is_remote ? 'Remote' : selected.location_city ?? 'Not specified'}</p>
+                        <p>{useGeolocation ? 'Near you (approx. area)' : selected.is_remote ? 'Remote' : selected.location_city ?? 'Not specified'}</p>
                       </div>
                       <div>
                         <p className="font-medium text-white">Payment</p>
