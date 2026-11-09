@@ -12,6 +12,9 @@ export interface JobRecord {
   is_remote?: boolean;
   currency?: string;
   location_city?: string | null;
+  coordinates?: { type: string; coordinates: [number, number] } | null;
+  lat?: number | null;
+  lng?: number | null;
   created_at?: string;
 }
 
@@ -31,6 +34,12 @@ export function useJobSearch() {
   const [locationCity, setLocationCity] = useState<string | null>(null);
   const [minBudget, setMinBudget] = useState<number | null>(null);
   const [maxBudget, setMaxBudget] = useState<number | null>(null);
+  // Geolocation state
+  const [useGeolocation, setUseGeolocation] = useState(false);
+  const [radiusKm, setRadiusKm] = useState(50);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,13 +51,22 @@ export function useJobSearch() {
       setError(null);
 
       try {
-        const data = await apiRequest<JobsResponse>('/jobs');
+        let data: unknown;
+
+        if (useGeolocation && userCoords) {
+          // Radius search via /jobs/near — backend strips exact coordinates
+          // from non-owner responses (Q7).
+          data = await apiRequest<JobsResponse>(
+            `/jobs/near?lng=${userCoords.lng}&lat=${userCoords.lat}&radius=${radiusKm}`
+          );
+        } else {
+          const params = new URLSearchParams();
+          if (locationCity) params.set('location_city', locationCity);
+          data = await apiRequest<JobsResponse>(`/jobs?${params.toString()}`);
+        }
+
         if (!cancelled) {
-          // The backend returns paginated responses: { data: [...], pagination: {...} }
-          // apiRequest only type-asserts, it doesn't runtime-validate or transform.
-          // Extract the actual array from either format.
           const jobsData = Array.isArray(data) ? data : data.data;
-          
           if (!Array.isArray(jobsData)) {
             console.error('/jobs did not return an array after extraction:', data);
             setJobs([]);
@@ -78,7 +96,30 @@ export function useJobSearch() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [useGeolocation, userCoords, radiusKm, locationCity]);
+
+  function requestLocation() {
+    if (!navigator.geolocation) {
+      setGeoError('Geolocation is not available in this browser.');
+      setUseGeolocation(false);
+      return;
+    }
+    setIsLocating(true);
+    setGeoError(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserCoords({ lat: position.coords.latitude, lng: position.coords.longitude });
+        setUseGeolocation(true);
+        setIsLocating(false);
+      },
+      (err) => {
+        setGeoError('Location access denied. Enter your city manually below.');
+        setUseGeolocation(false);
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: true },
+    );
+  }
 
   const categories = useMemo(() => {
     if (!Array.isArray(jobs)) return [];
@@ -115,7 +156,9 @@ export function useJobSearch() {
         return false;
       }
 
-      if (locationCity && (job.location_city ?? '').toLowerCase() !== locationCity.toLowerCase()) {
+      // When using geolocation, don't also filter by location_city — the
+      // backend already did the radius search.
+      if (locationCity && !useGeolocation && (job.location_city ?? '').toLowerCase() !== locationCity.toLowerCase()) {
         return false;
       }
 
@@ -144,7 +187,7 @@ export function useJobSearch() {
 
       return haystack.includes(normalizedQuery);
     });
-  }, [jobs, query, remoteOnly, category, paymentType, locationCity, minBudget, maxBudget]);
+  }, [jobs, query, remoteOnly, category, paymentType, locationCity, useGeolocation, minBudget, maxBudget]);
 
   function resetFilters() {
     setQuery('');
@@ -173,6 +216,15 @@ export function useJobSearch() {
     setMinBudget,
     maxBudget,
     setMaxBudget,
+    // Geolocation
+    useGeolocation,
+    setUseGeolocation,
+    radiusKm,
+    setRadiusKm,
+    geoError,
+    isLocating,
+    userCoords,
+    requestLocation,
     isLoading,
     error,
     categories,
