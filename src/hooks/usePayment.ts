@@ -31,7 +31,7 @@ export function usePayment() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [lastTransaction, setLastTransaction] = useState<PaymentRecord | null>(null);
 
-  async function submit(payload: PaymentFormValues): Promise<boolean> {
+  async function submit(payload: PaymentFormValues): Promise<PaymentRecord | null> {
     setError(null);
     setFieldErrors({});
 
@@ -43,7 +43,7 @@ export function usePayment() {
         nextErrors[key] = issue.message;
       });
       setFieldErrors(nextErrors);
-      return false;
+      return null;
     }
 
     setIsSubmitting(true);
@@ -58,14 +58,14 @@ export function usePayment() {
         }),
       });
       setLastTransaction(transaction);
-      return true;
+      return transaction;
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
         setError('Unable to create the payment record.');
       }
-      return false;
+      return null;
     } finally {
       setIsSubmitting(false);
     }

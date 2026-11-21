@@ -32,8 +32,8 @@ export default function Reviews() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await apiRequest<Review[]>(`/reviews/${onboarding.mongo_id}`);
-        if (!cancelled) setReviews(res);
+        const res = await apiRequest<{ data: Review[]; page: number; limit: number; total: number }>(`/reviews/${onboarding.mongo_id}`);
+        if (!cancelled) setReviews(res.data);
       } catch {
         if (!cancelled) setIsLoading(false);
       } finally {
@@ -119,7 +119,7 @@ export default function Reviews() {
                 <label className="mb-2 block text-sm text-white/80">Job ID</label>
                 <input
                   type="text"
-                  value={reviewingJobId}
+                  value={reviewingJobId ?? ''}
                   onChange={(e) => setReviewingJobId(e.target.value)}
                   className="w-full rounded-full border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-lime-300/60"
                   placeholder="Paste the job ID"

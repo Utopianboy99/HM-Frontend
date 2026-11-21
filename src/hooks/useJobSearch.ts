@@ -22,7 +22,8 @@ export interface JobRecord {
 type JobsResponse =
   | JobRecord[]
   | {
-      data: JobRecord[];
+      data?: JobRecord[];
+      items?: JobRecord[];
       pagination?: unknown;
     };
 
@@ -52,7 +53,7 @@ export function useJobSearch() {
       setError(null);
 
       try {
-        let data: unknown;
+        let data: JobsResponse;
 
         if (useGeolocation && userCoords) {
           // Radius search via /jobs/near — backend strips exact coordinates
@@ -67,7 +68,9 @@ export function useJobSearch() {
         }
 
         if (!cancelled) {
-          const jobsData = Array.isArray(data) ? data : data.data;
+          const jobsData = Array.isArray(data)
+            ? data
+            : data.items ?? data.data;
           if (!Array.isArray(jobsData)) {
             console.error('/jobs did not return an array after extraction:', data);
             setJobs([]);

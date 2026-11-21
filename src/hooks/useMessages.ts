@@ -80,6 +80,20 @@ export function useMessages(currentUserId: string | null) {
     [messages],
   );
 
+  // Map each server-returned conversation_id to its job_id (the leading segment
+  // of the server-derived conversation_id). Built once from messages so the
+  // component never has to split strings.
+  const jobIdByConversation = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const message of messages) {
+      const jobId = message.conversation_id.split(':')[0];
+      if (jobId && message.conversation_id) {
+        map.set(message.conversation_id, jobId);
+      }
+    }
+    return map;
+  }, [messages]);
+
   // Auto-select the first conversation on load without calling setState in an
   // effect (which the React 19 set-state-in-effect rule disallows).
   const activeConversation = useMemo(
@@ -96,7 +110,12 @@ export function useMessages(currentUserId: string | null) {
   );
 
   const sendMessage = useCallback(
-    async (payload: { conversation_id: string; recipient_id: string; body: string }): Promise<boolean> => {
+    async (payload: {
+      conversation_id: string;
+      job_id: string;
+      recipient_id: string;
+      body: string;
+    }): Promise<boolean> => {
       if (!currentUserId) {
         return false;
       }
@@ -114,11 +133,12 @@ export function useMessages(currentUserId: string | null) {
       setSelectedConversation(payload.conversation_id);
 
       try {
+        // sender_id is intentionally omitted from the payload: the backend
+        // resolves the sender from the authenticated user (auth token).
         const created = await apiRequest<MessageRecord>('/messages', {
           method: 'POST',
           body: JSON.stringify({
-            conversation_id: payload.conversation_id,
-            sender_id: currentUserId,
+            job_id: payload.job_id,
             recipient_id: payload.recipient_id,
             body: payload.body,
           }),
@@ -144,6 +164,7 @@ export function useMessages(currentUserId: string | null) {
   return {
     messages,
     conversationIds,
+    jobIdByConversation,
     selectedConversation,
     setSelectedConversation,
     thread,

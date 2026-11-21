@@ -6,12 +6,15 @@
 // produce a Firebase account with no matching HustleMatch account, which
 // verifyToken's User.findOne({ firebase_uid }) lookup would reject forever.
 import {
+  EmailAuthProvider,
   getAuth,
+  reauthenticateWithCredential,
   signInWithCustomToken,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  updatePassword,
   type User,
 } from 'firebase/auth';
 import { firebaseApp } from './app';
@@ -43,6 +46,17 @@ export async function signOutUser(): Promise<void> {
 
 export async function sendPasswordResetEmailToUser(email: string): Promise<void> {
   await sendPasswordResetEmail(auth, email);
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user?.email) {
+    throw new Error('No signed-in user with an email address was found.');
+  }
+
+  const credential = EmailAuthProvider.credential(user.email, currentPassword);
+  await reauthenticateWithCredential(user, credential);
+  await updatePassword(user, newPassword);
 }
 
 /**

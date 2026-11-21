@@ -6,7 +6,7 @@ import { apiRequest, ApiError } from '../api/httpClient';
 export default function Messages() {
   const { onboarding } = useAuth();
   const mongoId = onboarding?.mongo_id || null;
-  const { conversationIds, selectedConversation, setSelectedConversation, thread, isLoading, error, sendMessage } = useMessages(mongoId);
+  const { conversationIds, jobIdByConversation, selectedConversation, setSelectedConversation, thread, isLoading, error, sendMessage } = useMessages(mongoId);
   const [draft, setDraft] = useState('');
   const [blocking, setBlocking] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
@@ -34,8 +34,17 @@ export default function Messages() {
     if (!recipient) {
       return;
     }
+
+    // job_id comes from the server-returned conversation_id via the hook's map;
+    // conversation_id is selectedConversation itself (also server-returned).
+    // No string splitting here.
+    const job_id = selectedConversation ? jobIdByConversation.get(selectedConversation) : null;
+    if (!job_id || !selectedConversation) {
+      return;
+    }
     await sendMessage({
       conversation_id: selectedConversation,
+      job_id,
       recipient_id: recipient,
       body: draft.trim(),
     });

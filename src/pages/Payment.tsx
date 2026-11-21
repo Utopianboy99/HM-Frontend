@@ -34,6 +34,7 @@ export default function Payment() {
   const [jobError, setJobError] = useState<string | null>(null);
   const [initializing, setInitializing] = useState(false);
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const jobId = searchParams.get('jobId');
   if (!jobId) {
@@ -58,16 +59,16 @@ export default function Payment() {
 
     const jobId = searchParams.get('jobId');
     if (!jobId) {
-      setError('No job specified for payment.');
+      setSubmitError('No job specified for payment.');
       return;
     }
 
-    const ok = await submit({
+    const transaction = await submit({
       job_id: jobId,
       payment_method: (event.currentTarget.elements.namedItem('payment_method') as HTMLSelectElement).value,
     });
 
-    if (ok && lastTransaction) {
+    if (transaction) {
       // Initialize Paystack checkout — redirect to Paystack's hosted page.
       // The client never sends an amount; the backend computed it from the
       // job budget when the transaction was created.
@@ -77,12 +78,12 @@ export default function Payment() {
           authorization_url: string;
           reference: string;
           access_code: string;
-        }>(`/transactions/${lastTransaction._id}/paystack/initialize`, {
+        }>(`/transactions/${transaction._id}/paystack/initialize`, {
           method: 'POST',
         });
         setCheckoutUrl(init.authorization_url);
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : 'Failed to start checkout.');
+        setSubmitError(err instanceof ApiError ? err.message : 'Failed to start checkout.');
       } finally {
         setInitializing(false);
       }
@@ -142,9 +143,9 @@ export default function Payment() {
                 ) : null}
               </div>
 
-              {error ? (
+              {submitError || error ? (
                 <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">
-                  {error}
+                  {submitError || error}
                 </div>
               ) : null}
 

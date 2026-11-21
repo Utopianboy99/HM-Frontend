@@ -54,7 +54,7 @@ export default function Wallet() {
       setError(null);
       try {
         const [balRes, txRes, payoutRes] = await Promise.all([
-          apiRequest<WalletBalance>('/wallet/balance'),
+        apiRequest<WalletBalance>('/transactions/wallet/balance'),
           apiRequest<{ data: TransactionRecord[] }>('/transactions'),
           apiRequest<{ data: PayoutRequest[] }>('/payouts/me'),
         ]);
@@ -234,10 +234,10 @@ export default function Wallet() {
                     <div key={tx._id} className="flex items-center justify-between gap-4 p-3 rounded-xl border border-white/5">
                       <div>
                         <p className="text-sm font-medium text-white">{tx.description ?? 'Transaction'}</p>
-                        <p className="text-xs text-white/50">{new Date(tx.created_at ?? tx.initiated_at).toLocaleDateString()}</p>
+                        <p className="text-xs text-white/50">{new Date((tx.created_at ?? tx.initiated_at) ?? '').toLocaleDateString()}</p>
                       </div>
                       <span className="font-mono text-lime-300">
-                        {formatCurrency(tx.amount_cents ?? tx.amount ?? 0, tx.currency)}
+                        {formatCurrency(tx.amount_cents, tx.currency)}
                       </span>
                     </div>
                   ))}

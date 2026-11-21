@@ -1,13 +1,13 @@
 // pages/SettingsPage.tsx
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiRequest, ApiError } from '../api/httpClient';
 import { useAuth } from '../hooks/useAuth';
+import { changePassword } from '../firebase/firebaseAuth';
 
 export default function SettingsPage() {
   const navigate = useNavigate();
-  const { firebaseUser, onboarding } = useAuth();
-  const email = firebaseUser?.email || '';
+  const { onboarding, refreshOnboarding } = useAuth();
   const [fullName, setFullName] = useState(onboarding?.full_name || '');
   const [phone, setPhone] = useState(onboarding?.phone || '');
   const [bio, setBio] = useState(onboarding?.bio || '');
@@ -16,12 +16,45 @@ export default function SettingsPage() {
     onboarding?.location_city || ''
   );
   const [changePasswordMode, setChangePasswordMode] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!onboarding?.mongo_id) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const profile = await apiRequest<{
+          full_name?: string;
+          phone?: string | null;
+          bio?: string | null;
+          skills?: string[];
+          location_city?: string | null;
+        }>(`/users/${onboarding.mongo_id}`);
+
+        if (cancelled) return;
+        setFullName(profile.full_name ?? onboarding.full_name ?? '');
+        setPhone(profile.phone ?? '');
+        setBio(profile.bio ?? '');
+        setSkills(profile.skills ?? []);
+        setLocationCity(profile.location_city ?? '');
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof ApiError ? err.message : 'Failed to load profile settings.');
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [onboarding?.mongo_id, onboarding?.full_name]);
 
   // Update profile
   async function handleUpdateProfile(e: FormEvent) {
@@ -35,10 +68,21 @@ export default function SettingsPage() {
 
     setIsSubmitting(true);
     try {
-      await apiRequest('/auth/complete-profile', {
-        method: 'POST',
-        body: JSON.stringify({ full_name: fullName, phone: phone || undefined, role: onboarding?.role }),
+      if (!onboarding?.mongo_id) {
+        throw new Error('Your profile is not available yet.');
+      }
+
+      await apiRequest(`/users/${onboarding.mongo_id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          full_name: fullName.trim(),
+          phone: phone.trim() || null,
+          bio: bio.trim() || null,
+          skills,
+          location_city: locationCity.trim() || null,
+        }),
       });
+      await refreshOnboarding();
       setSuccessMessage('Profile updated successfully.');
       setTimeout(() => navigate('/'), 2000);
     } catch (err) {
@@ -57,6 +101,11 @@ export default function SettingsPage() {
     e.preventDefault();
     setError(null);
 
+    if (!currentPassword) {
+      setError('Current password is required.');
+      return;
+    }
+
     if (!newPassword) {
       setError('New password is required.');
       return;
@@ -74,20 +123,25 @@ export default function SettingsPage() {
 
     setIsSubmitting(true);
     try {
-      await apiRequest('/auth/signin', {
-        method: 'POST',
-        body: JSON.stringify({ email, password: newPassword }),
-        authenticated: false,
-      });
-      setSuccessMessage('Password changed successfully. Please sign in again.');
-      setTimeout(() => {
-        navigate('/');
-      }, 2000);
+      await changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setSuccessMessage('Password changed successfully.');
+      setChangePasswordMode(false);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
+      const code = typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code: unknown }).code)
+        : '';
+
+      if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+        setError('Your current password is incorrect.');
+      } else if (code === 'auth/weak-password') {
+        setError('The new password is too weak.');
+      } else if (code === 'auth/requires-recent-login') {
+        setError('Please sign in again before changing your password.');
       } else {
-        setError('Something went wrong. Please try again.');
+        setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       }
     } finally {
       setIsSubmitting(false);
@@ -107,6 +161,21 @@ export default function SettingsPage() {
               <h2 className="font-medium text-white">Change Password</h2>
 
               <form onSubmit={handleChangePassword} noValidate className="space-y-4">
+                <div>
+                  <label htmlFor="currentPassword" className="block text-sm text-white/70 mb-1">
+                    Current password
+                  </label>
+                  <input
+                    id="currentPassword"
+                    type="password"
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="w-full bg-transparent border-0 border-b border-white/20 px-0 py-2 text-white placeholder:text-white/30 focus:outline-none focus:border-lime-300 transition-colors"
+                    placeholder="••••••••"
+                    required
+                  />
+                </div>
                 <div>
                   <label htmlFor="newPassword" className="block text-sm text-white/70 mb-1">
                     New password

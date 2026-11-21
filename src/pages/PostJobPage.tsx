@@ -42,10 +42,6 @@ export default function PostJobPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
-    // Convert selected photo files to object URLs so they can be submitted
-    // as strings (the backend stores photos as a string array).
-    const photoUrls = photoFiles.map((f) => URL.createObjectURL(f));
-
     await submit({
       title: formData.title,
       description: formData.description,
@@ -55,7 +51,6 @@ export default function PostJobPage() {
       category: formData.category || undefined,
       location_city: formData.location_city || undefined,
       location_country: formData.location_country || undefined,
-      photos: photoUrls,
     });
   }
 

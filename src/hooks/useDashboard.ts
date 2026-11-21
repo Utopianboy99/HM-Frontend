@@ -35,14 +35,16 @@ export interface DashboardApplication {
 type DashboardJobsResponse =
   | DashboardJob[]
   | {
-      data: DashboardJob[];
+      data?: DashboardJob[];
+      items?: DashboardJob[];
       pagination?: unknown;
     };
 
 type DashboardApplicationsResponse =
   | DashboardApplication[]
   | {
-      data: DashboardApplication[];
+      data?: DashboardApplication[];
+      applications?: DashboardApplication[];
       pagination?: unknown;
     };
 
@@ -84,12 +86,12 @@ export function useDashboard() {
         ]);
 
         if (!cancelled) {
-          // The backend returns paginated responses: { data: [...], pagination: {...} }
-          // apiRequest only type-asserts, so we need to extract the actual array.
-          const jobsData = Array.isArray(jobsResponse) ? jobsResponse : jobsResponse.data;
+          const jobsData = Array.isArray(jobsResponse)
+            ? jobsResponse
+            : jobsResponse.items ?? jobsResponse.data;
           const appsData = Array.isArray(applicationsResponse)
             ? applicationsResponse
-            : applicationsResponse.data;
+            : applicationsResponse.applications ?? applicationsResponse.data;
 
           if (!Array.isArray(jobsData)) {
             console.error('/jobs did not return an array after extraction:', jobsResponse);
