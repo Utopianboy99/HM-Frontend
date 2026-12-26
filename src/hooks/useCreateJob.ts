@@ -15,6 +15,7 @@ export const createJobSchema = z.object({
   category: z.string().optional(),
   location_city: z.string().optional(),
   location_country: z.string().optional(),
+  photos: z.array(z.string()).optional(),
 });
 
 export type CreateJobPayload = z.infer<typeof createJobSchema>;

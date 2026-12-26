@@ -25,7 +25,6 @@ export default function PhotoStep({ isSubmitting, onSubmit }: StepComponentProps
     apiRequest<UploadPhotoResponse>('/enrich/upload-photo', {
       method: 'POST',
       body: formData,
-      authenticated: false,
     })
       .then((result) => {
         setPhotoUrl(result.photoUrl);

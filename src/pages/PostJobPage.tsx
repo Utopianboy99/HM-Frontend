@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useCreateJob } from '../hooks/useCreateJob';
+import { apiRequest, ApiError } from '../api/httpClient';
 
 export default function PostJobPage() {
   // All hooks declared unconditionally, before any early return.
@@ -32,6 +33,8 @@ export default function PostJobPage() {
   });
 
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const userRole = onboarding?.role;
 
@@ -41,6 +44,29 @@ export default function PostJobPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setUploadError(null);
+
+    let photos: string[] = [];
+    if (photoFiles.length > 0) {
+      setIsUploadingPhotos(true);
+      try {
+        const uploads = await Promise.all(photoFiles.map(async (file) => {
+          const formData = new FormData();
+          formData.append('photo', file);
+          const result = await apiRequest<{ photoUrl: string }>('/jobs/upload-photo', {
+            method: 'POST',
+            body: formData,
+          });
+          return result.photoUrl;
+        }));
+        photos = uploads.filter(Boolean);
+      } catch (err) {
+        setUploadError(err instanceof ApiError ? err.message : 'Failed to upload job photos.');
+        return;
+      } finally {
+        setIsUploadingPhotos(false);
+      }
+    }
 
     await submit({
       title: formData.title,
@@ -51,6 +77,7 @@ export default function PostJobPage() {
       category: formData.category || undefined,
       location_city: formData.location_city || undefined,
       location_country: formData.location_country || undefined,
+      photos,
     });
   }
 
@@ -215,7 +242,6 @@ export default function PostJobPage() {
                   onChange={(e) => {
                     const files = Array.from(e.target.files ?? []);
                     setPhotoFiles(files);
-                    setFormData({ ...formData, photos: files.map((f) => URL.createObjectURL(f)) });
                   }}
                   className="block w-full text-sm text-white file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-lime-300 file:text-black hover:file:bg-lime-400"
                 />
@@ -223,6 +249,9 @@ export default function PostJobPage() {
                   <p className="text-xs text-white/50 mt-1">
                     {photoFiles.length} photo{photoFiles.length !== 1 ? 's' : ''} selected
                   </p>
+                )}
+                {uploadError && (
+                  <p className="text-red-400 text-xs mt-1">{uploadError}</p>
                 )}
               </div>
 
@@ -235,10 +264,10 @@ export default function PostJobPage() {
               <div className="flex gap-3">
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isUploadingPhotos}
                   className="flex-1 rounded-full bg-black border border-white/15 text-white font-display font-semibold py-3.5 hover:bg-lime-300 hover:text-black hover:border-lime-300 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
                 >
-                  {isSubmitting ? 'Publishing…' : 'Post Job'}
+                  {isUploadingPhotos ? 'Uploading photos…' : isSubmitting ? 'Publishing…' : 'Post Job'}
                 </button>
                 <button
                   type="button"

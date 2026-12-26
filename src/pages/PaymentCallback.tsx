@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest, ApiError } from '../api/httpClient';
 
@@ -11,6 +11,9 @@ interface VerifyResult {
   escrow_status: string;
 }
 
+const POLL_INTERVAL_MS = 3000;
+const MAX_POLL_MS = 60000;
+
 export default function PaymentCallback() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -20,6 +23,20 @@ export default function PaymentCallback() {
     return reference ? null : 'No payment reference provided.';
   });
   const [loading, setLoading] = useState(true);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const status = result?.transaction_status;
+  const paystackStatus = result?.paystack_status;
+
+  const isSuccess = status === 'completed' || paystackStatus === 'success';
+  const isFailure = status === 'failed' || paystackStatus === 'failed';
+
+  const stopPolling = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
 
   // Paystack redirects back to the callback URL with the reference in the
   // query string (?reference=...&trxref=...). Read it and verify with the
@@ -27,37 +44,84 @@ export default function PaymentCallback() {
   // the charge.success webhook will already have flipped the stored
   // transaction to 'completed', so transaction_status reflects reality.
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const reference = searchParams.get('reference') || searchParams.get('trxref');
-      if (!reference) {
-        setError('No payment reference provided.');
-        setLoading(false);
-        return;
-      }
+    stopPolling();
+    setResult(null);
+    setError(null);
+    setLoading(true);
+
+    const reference = searchParams.get('reference') || searchParams.get('trxref');
+    if (!reference) {
+      setError('No payment reference provided.');
+      setLoading(false);
+      return;
+    }
+
+    const startedAt = Date.now();
+
+    const verifyOnce = async (): Promise<void> => {
       try {
         const verified = await apiRequest<VerifyResult>(
           `/transactions/${encodeURIComponent(reference)}/verify`
         );
-        if (!cancelled) setResult(verified);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : 'Verification failed.');
+        setResult(verified);
+
+        const transactionStatus = verified.transaction_status;
+        const paystackStatus = verified.paystack_status;
+        const terminal =
+          transactionStatus === 'completed' ||
+          transactionStatus === 'failed' ||
+          paystackStatus === 'success' ||
+          paystackStatus === 'failed';
+
+        if (terminal) {
+          stopPolling();
+          setLoading(false);
+          return;
         }
-      } finally {
-        if (!cancelled) setLoading(false);
+      } catch (err) {
+        // Retry transport/API failures while the polling window remains open.
+        if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+          setError(err.message);
+          stopPolling();
+          setLoading(false);
+          return;
+        }
       }
-    })();
+
+      if (Date.now() - startedAt >= MAX_POLL_MS) {
+        stopPolling();
+        setResult((previous) =>
+          previous ?? {
+            reference,
+            paystack_status: 'pending',
+            amount: 0,
+            currency: 'ZAR',
+            transaction_status: 'pending',
+            escrow_status: 'none',
+          }
+        );
+        setLoading(false);
+        return;
+      }
+
+      timerRef.current = setTimeout(() => {
+        void verifyOnce();
+      }, POLL_INTERVAL_MS);
+    };
+
+    void verifyOnce();
+
     return () => {
-      cancelled = true;
+      stopPolling();
     };
   }, [searchParams]);
 
-  const status = result?.transaction_status;
-  const paystackStatus = result?.paystack_status;
-
-  const isSuccess = status === 'completed' || paystackStatus === 'success';
-  const isFailure = status === 'failed' || paystackStatus === 'failed';
+  // Auto-redirect to wallet on success once the result is known.
+  useEffect(() => {
+    if (isSuccess && result) {
+      navigate('/wallet');
+    }
+  }, [isSuccess, result, navigate]);
 
   return (
     <div className="min-h-screen bg-black px-4 py-10 text-white">
@@ -98,14 +162,7 @@ export default function PaymentCallback() {
                   <span>•</span>
                   <span>Escrow: {result.escrow_status}</span>
                 </div>
-                <div className="mt-6">
-                  <button
-                    onClick={() => navigate('/wallet')}
-                    className="rounded-full bg-lime-300 px-5 py-3 text-sm font-semibold text-black hover:bg-lime-400"
-                  >
-                    View wallet
-                  </button>
-                </div>
+                <p className="mt-4 text-xs text-white/50">Redirecting to your wallet…</p>
               </>
             ) : isFailure ? (
               <>

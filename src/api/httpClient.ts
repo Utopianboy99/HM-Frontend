@@ -26,9 +26,12 @@ export async function apiRequest<T>(
   const { authenticated = true, headers, ...rest } = options;
 
   const finalHeaders: Record<string, string> = {
-    'Content-Type': 'application/json',
     ...(headers as Record<string, string>),
   };
+
+  if (!(rest.body instanceof FormData)) {
+    finalHeaders['Content-Type'] = 'application/json';
+  }
 
   if (authenticated) {
     const user = auth.currentUser;
